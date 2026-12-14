@@ -2,7 +2,7 @@
 
 This file is the one place that says which version of each file is current. When something new is made, the old one moves to the archive and this file is updated in the same step.
 
-Last updated: December 6, 2026.
+Last updated: December 14, 2026. The Drive folders were made empty on December 14. The files listed below were sent to Lusine in chat but still need to be copied into Drive.
 
 ## How files are named
 
@@ -14,7 +14,7 @@ Last updated: December 6, 2026.
 
 ## Where the files live
 
-The media files are too large for this repo, and the repo is public, so they are stored outside it in a folder called **Affelion Halo library**, with two subfolders:
+The media files are too large for this repo, and the repo is public, so they are stored outside it in Lusine's private Google Drive folder **Affelion Halo library** (https://drive.google.com/drive/folders/1DrLIlHz14SAU6h96eoKrPD5oBu6iZghS), with two subfolders:
 
 1. **LATEST**: the current version of each file. There is only ever one version of each file here.
 2. **archive**: every older version, kept in case it is needed again.
