@@ -1,0 +1,218 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+</head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script>
+const W = 1080, H = 1920;
+const c = document.getElementById('c'), ctx = c.getContext('2d');
+const bloomC = document.createElement('canvas'); bloomC.width = 270; bloomC.height = 480; const bctx = bloomC.getContext('2d');
+
+// ---------- assets ----------
+const SEQ = { face: 51, pulse: 63, voice: 45, reveal: 78, break: 60, story: 48 };
+const IM = {};
+function load(key, src) { return new Promise((res) => { const i = new Image(); i.onload = () => i.decode().then(() => { IM[key] = i; res(); }); i.onerror = () => { console.log('missing', src); res(); }; i.src = src; }); }
+async function loadAll() {
+  const jobs = [];
+  for (const [k, n] of Object.entries(SEQ)) for (let i = 1; i <= n; i++) jobs.push(load(`${k}${i}`, `assets/${k}/${String(i).padStart(4, '0')}.jpg`));
+  for (const k of ['start', 'q1', 'q2']) jobs.push(load('chat_' + k, `assets/chat/${k}.png`));
+  for (let i = 0; i < 13; i++) jobs.push(load('chat_type' + i, `assets/chat/type${i}.png`));
+  jobs.push(load('sasha', 'assets/sasha.jpg'), load('icon', 'assets/halo-icon.png'), load('before', 'assets/breathe-before.png'), load('after', 'assets/breathe-after.png'));
+  const fonts = [['Inter Display', 'Light', 300], ['Inter Display', 'Regular', 400], ['Inter Display', 'Medium', 500], ['Inter Display', 'SemiBold', 600]];
+  for (const [fam, f, w] of fonts) { const ff = new FontFace(fam, `url(assets/fonts/InterDisplay-${f}.otf)`, { weight: String(w) }); await ff.load(); document.fonts.add(ff); }
+  await Promise.all(jobs);
+}
+
+// ---------- helpers ----------
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const eOut = (x) => 1 - Math.pow(1 - x, 3);
+const eInOut = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+const eBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
+function hex(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function mix(a, b, t) { const A = hex(a), B = hex(b); return `rgb(${A.map((v, i) => Math.round(lerp(v, B[i], t))).join(',')})`; }
+
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function cover(img, x, y, w, h, zoom = 1, fy = 0.5) {
+  const s = Math.max(w / img.width, h / img.height) * zoom; const dw = img.width * s, dh = img.height * s;
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) * fy, dw, dh);
+}
+function text(str, x, y, { size = 80, weight = 300, align = 'center', alpha = 1, color = '#fff', scale = 1, ls = 0, glow = null } = {}) {
+  if (alpha <= 0) return;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.translate(x, y); ctx.scale(scale, scale);
+  ctx.font = `${weight} ${size}px "Inter Display"`; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  if (ls) ctx.letterSpacing = `${ls}px`;
+  if (glow) { ctx.shadowColor = glow; ctx.shadowBlur = 40; }
+  ctx.fillStyle = color; ctx.fillText(str, 0, 0); ctx.restore();
+}
+
+// Soft aura bloom: colored blobs on a small canvas, blurred, then scaled up.
+function bloom(blobs, alpha = 1, comp = 'source-over') {
+  bctx.clearRect(0, 0, 270, 480); bctx.filter = 'blur(28px)';
+  for (const b of blobs) { bctx.globalAlpha = b.a ?? 0.9; bctx.fillStyle = b.c; bctx.beginPath(); bctx.arc(b.x * 270, b.y * 480, b.r * 270, 0, Math.PI * 2); bctx.fill(); }
+  bctx.filter = 'none'; bctx.globalAlpha = 1;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = comp; ctx.drawImage(bloomC, 0, 0, W, H); ctx.restore();
+}
+function orbit(t, cx, cy, r, sp, ph) { return [cx + Math.cos(t * sp + ph) * r, cy + Math.sin(t * sp * 1.3 + ph) * r * 0.8]; }
+function auraBg(t, cols, alpha = 0.85, cy = 0.5) {
+  const blobs = cols.map((col, i) => { const [x, y] = orbit(t, 0.5, cy, 0.16, 0.6 + i * 0.17, i * 2.1); return { c: col, x, y, r: 0.34, a: 0.75 }; });
+  bloom(blobs, alpha);
+}
+
+// Scene label: pops in, sub line follows
+function label(t, t0, big, sub, { y = 200, size = 104, subSize = 40, color = '#fff' } = {}) {
+  const p = eBack(prog(t, t0, t0 + 0.32)), a = prog(t, t0, t0 + 0.15);
+  text(big, W / 2, y, { size, weight: 600, alpha: a, scale: lerp(1.25, 1, p), ls: -2, color });
+  if (sub) text(sub, W / 2, y + subSize + 36, { size: subSize + 4, weight: 400, alpha: prog(t, t0 + 0.22, t0 + 0.45) * 0.85 });
+}
+
+// Phone with real app frames
+const PH = { w: 680, h: 1474, x: (W - 680) / 2, y: 360, r: 60 };
+function phone(img, t, { enter = null, punch = null, glow = '#ffffff', rect = null, alpha = 1, slideFrom = 0 } = {}) {
+  let { x, y, w, h, r } = rect || PH; let s = 1, dy = 0;
+  if (enter != null) { const p = eBack(prog(t, enter, enter + 0.5)); s = lerp(0.82, 1, p); dy = lerp(500, 0, eOut(prog(t, enter, enter + 0.5))); }
+  if (punch != null) { s *= 1 + 0.035 * (1 - eOut(prog(t, punch, punch + 0.3))); }
+  ctx.save(); ctx.globalAlpha = alpha;
+  ctx.translate(x + w / 2, y + h / 2 + dy); ctx.scale(s, s); ctx.translate(-w / 2, -h / 2);
+  ctx.shadowColor = glow; ctx.shadowBlur = 90; rr(0, 0, w, h, r); ctx.fillStyle = '#000'; ctx.fill(); ctx.shadowBlur = 0;
+  ctx.save(); rr(0, 0, w, h, r); ctx.clip(); if (img) ctx.drawImage(img, 0, slideFrom, w, h); ctx.restore();
+  rr(0, 0, w, h, r); ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.restore();
+}
+const SKIP = { face: 8, reveal: 10 };
+function seq(key, t, t0) { const n = SEQ[key]; const i = clamp(Math.floor((t - t0) * 30) + 1 + (SKIP[key] || 0), 1, n); return IM[key + i]; }
+
+// ---------- timeline ----------
+const T = { hook: 0, title: 1.8, face: 3.3, pulse: 5.0, voice: 7.1, reveal: 8.6, brk: 11.2, sasha: 13.2, morph: 15.1, chat: 15.7, breathe: 19.8, story: 21.6, end: 23.2, done: 26.4 };
+const PEARL = ['#d6c2ff', '#ffc9d6', '#bcd6ff', '#ffd6b0', '#b9ecc9'];
+
+function render(t) {
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1; ctx.filter = 'none';
+  ctx.fillStyle = '#08080a'; ctx.fillRect(0, 0, W, H);
+
+  if (t < T.title) { // HOOK
+    const hue = (t * 140) % 360;
+    auraBg(t, [`hsl(${hue},80%,55%)`, `hsl(${(hue + 120) % 360},80%,55%)`, `hsl(${(hue + 240) % 360},80%,55%)`], 0.35 + 0.25 * prog(t, 0.6, 1.6));
+    const lines = [['What', 'color'], ['is your'], ['heartbeat?']];
+    let k = 0; const ys = [760, 900, 1040];
+    lines.forEach((ws, li) => {
+      const full = ws.join(' '); ctx.font = `600 136px "Inter Display"`; ctx.letterSpacing = '-3px';
+      let x = W / 2 - ctx.measureText(full).width / 2;
+      ws.forEach((wd) => {
+        const t0 = k === 0 ? -1 : -0.1 + k * 0.2; const p = eBack(prog(t, t0, t0 + 0.28)); k++;
+        const isColor = wd === 'color';
+        const col = isColor ? `hsl(${(t * 220) % 360},90%,70%)` : '#fff';
+        text(wd, x + ctx.measureText(wd).width / 2, ys[li], { size: 136, weight: 600, alpha: prog(t, t0, t0 + 0.12), scale: lerp(1.5, 1, p), color: col, ls: -3, glow: isColor ? col : null });
+        ctx.font = `600 136px "Inter Display"`; ctx.letterSpacing = '-3px';
+        x += ctx.measureText(wd + ' ').width;
+      });
+    });
+    // exit: zoom through
+    if (t > T.title - 0.2) { ctx.fillStyle = `rgba(8,8,10,${prog(t, T.title - 0.2, T.title)})`; ctx.fillRect(0, 0, W, H); }
+  } else if (t < T.face) { // TITLE
+    const lt = t - T.title;
+    auraBg(t, PEARL, 0.55, 0.42);
+    const p = eBack(prog(lt, 0, 0.5)); const s = lerp(0.2, 1, p); const size = 380;
+    for (let i = 0; i < 3; i++) { const rp = prog(lt, 0.25 + i * 0.25, 1.25 + i * 0.25); if (rp > 0 && rp < 1) { ctx.save(); ctx.globalAlpha = (1 - rp) * 0.6; ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(W / 2, 780, 200 + rp * 420, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); } }
+    ctx.save(); ctx.translate(W / 2, 780); ctx.scale(s, s); ctx.shadowColor = 'rgba(214,194,255,0.9)'; ctx.shadowBlur = 80; rr(-size / 2, -size / 2, size, size, 86); ctx.fillStyle = '#fff'; ctx.fill(); ctx.shadowBlur = 0; ctx.clip(); ctx.drawImage(IM.icon, -size / 2, -size / 2, size, size); ctx.restore();
+    label(t, T.title + 0.35, 'Affelion Halo', 'Your heartbeat, in color.', { y: 1150, size: 110, subSize: 46 });
+  } else if (t < T.sasha) { // APP STEPS
+    let key, t0, cols, glow, big, sub, extra = null;
+    if (t < T.pulse) { key = 'face'; t0 = T.face; cols = ['#2f5fd0', '#4a8cff', '#1c2f8a']; glow = '#4a8cff'; big = 'Face.'; sub = 'Step 1. Look at your phone. Easy.'; }
+    else if (t < T.voice) { key = 'pulse'; t0 = T.pulse; cols = ['#d23a4a', '#ff6a5a', '#8a1c2f']; glow = '#ff5a6a'; big = 'Fingertip.'; sub = 'Step 2. It reads your actual heartbeat.'; }
+    else if (t < T.reveal) { key = 'voice'; t0 = T.voice; cols = ['#7b4be0', '#a67bff', '#3a1c8a']; glow = '#a67bff'; big = 'Voice.'; sub = 'Step 3. Say anything. Tone only, no words.'; }
+    else if (t < T.brk) { key = 'reveal'; t0 = T.reveal; cols = ['#d43ad8', '#ff5ae6', '#7a1c8a']; glow = '#ff5ae6'; big = null; }
+    else { key = 'break'; t0 = T.brk; cols = ['#d43ad8', '#8a4bff', '#ff8ad8']; glow = '#d43ad8'; big = 'Receipts included.'; sub = 'Every color traces to a number.'; }
+    auraBg(t, cols, 0.55, 0.55);
+    phone(seq(key, t, t0), t, { enter: T.face, punch: t0 > T.face ? t0 : null, glow });
+    if (key === 'reveal') {
+      const f = prog(t, T.reveal + 0.35, T.reveal + 0.55) * (1 - prog(t, T.reveal + 0.6, T.reveal + 1.6));
+      bloom([{ c: '#ff4ae0', x: 0.5, y: 0.5, r: 0.9, a: 1 }], f * 0.8, 'screen');
+      const q = 1 - prog(t, T.reveal + 0.35, T.reveal + 0.45);
+      if (q > 0) { ctx.save(); ctx.globalAlpha = q; label(t, T.reveal, 'And your color is…', null, { y: 230, size: 84 }); ctx.restore(); }
+      const p = eBack(prog(t, T.reveal + 0.45, T.reveal + 0.8));
+      if (t > T.reveal + 0.45) text('Magenta.', W / 2, 270, { size: 170, weight: 600, scale: lerp(2.0, 1, p), alpha: prog(t, T.reveal + 0.45, T.reveal + 0.55), color: '#ffe6fc', glow: '#ff4ae0', ls: -5 });
+    } else label(t, t0 + (key === 'face' ? 0.25 : 0), big, sub, { y: 190, size: key === 'break' ? 92 : 112 });
+    if (key === 'pulse') { // heartbeat ping
+      const beat = (t - T.pulse) % 0.7; const rp = prog(beat, 0, 0.6);
+      ctx.save(); ctx.globalAlpha = (1 - rp) * 0.45; ctx.strokeStyle = '#ff7a8a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(W / 2, PH.y + PH.h * 0.24, 120 + rp * 260, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    }
+  } else if (t < T.chat) { // SASHA INTRO + MORPH
+    const lt = t - T.sasha; const m = eInOut(prog(t, T.morph, T.chat));
+    const rect = { x: lerp(0, PH.x, m), y: lerp(0, PH.y, m), w: lerp(W, PH.w, m), h: lerp(H, PH.h, m), r: lerp(0, PH.r, m) };
+    if (m > 0) auraBg(t, ['#6b8cff', '#c38bff', '#4ad6c8'], 0.5 * m, 0.55);
+    ctx.save(); rr(rect.x, rect.y, rect.w, rect.h, rect.r); ctx.clip();
+    ctx.fillStyle = '#000'; ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+    ctx.filter = 'grayscale(1) contrast(1.08)'; cover(IM.sasha, rect.x, rect.y, rect.w, rect.h, lerp(1.14, 1.0, eOut(prog(lt, 0, 2.4))), 0.3); ctx.filter = 'none';
+    // her aura, cycling colors on the dark studio background
+    const hue = 210 + Math.sin(lt * 1.6) * 60;
+    ctx.save(); ctx.globalCompositeOperation = 'screen';
+    bctx.clearRect(0, 0, 270, 480); bctx.filter = 'blur(26px)';
+    const bl = [{ c: `hsl(${hue},90%,58%)`, x: 0.12, y: 0.3 }, { c: `hsl(${hue + 90},90%,60%)`, x: 0.9, y: 0.26 }, { c: `hsl(${hue + 180},85%,55%)`, x: 0.5, y: 0.06 }, { c: `hsl(${hue + 40},90%,55%)`, x: 0.08, y: 0.62 }, { c: `hsl(${hue + 140},90%,55%)`, x: 0.95, y: 0.6 }];
+    for (const b of bl) { bctx.globalAlpha = 0.85; bctx.fillStyle = b.c; bctx.beginPath(); bctx.arc(b.x * 270, b.y * 480, 70, 0, 7); bctx.fill(); }
+    bctx.filter = 'none'; ctx.globalAlpha = prog(lt, 0.2, 0.9) * (1 - m); ctx.drawImage(bloomC, rect.x, rect.y, rect.w, rect.h); ctx.restore();
+    if (m > 0) { ctx.globalAlpha = m; ctx.drawImage(IM.chat_start, rect.x, rect.y, rect.w, rect.h); ctx.globalAlpha = 1; }
+    // bottom fade for the title
+    const g = ctx.createLinearGradient(0, H * 0.55, 0, H); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${0.85 * (1 - m)})`); ctx.fillStyle = g; ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
+    ctx.restore();
+    const ta = 1 - prog(t, T.morph - 0.1, T.morph + 0.2);
+    if (ta > 0) {
+      const p = eBack(prog(lt, 0.35, 0.75));
+      text('Meet Sasha.', W / 2, 1560, { size: 150, weight: 600, scale: lerp(1.4, 1, p), alpha: prog(lt, 0.35, 0.5) * ta, ls: -4, glow: `hsla(${hue},90%,60%,0.8)` });
+      text('Your guide. She explains your color.', W / 2, 1650, { size: 44, weight: 300, alpha: prog(lt, 0.7, 1.0) * ta * 0.9 });
+    }
+    if (m > 0.6) label(t, T.morph + 0.35, 'Ask her about your color.', 'She only answers from your readings.', { y: 190, size: 84 });
+  } else if (t < T.breathe) { // CHAT
+    const lt = t - T.chat;
+    auraBg(t, ['#6b8cff', '#c38bff', '#4ad6c8'], 0.5, 0.55);
+    let img = IM.chat_start, slide = 0, a = 1, prev = null;
+    if (lt < 0.8) img = IM.chat_start;
+    else if (lt < 2.0) { img = IM.chat_q1; const p = eOut(prog(lt, 0.8, 1.1)); slide = lerp(60, 0, p); a = p; prev = IM.chat_start; }
+    else if (lt < 3.0) { img = IM['chat_type' + clamp(Math.floor((lt - 2.0) / (1.0 / 13)), 0, 12)]; }
+    else { img = IM.chat_q2; const p = eOut(prog(lt, 3.0, 3.3)); slide = lerp(60, 0, p); a = p; prev = IM.chat_type12; }
+    if (prev && a < 1) phone(prev, t, { glow: '#9b8cff' });
+    phone(img, t, { glow: '#9b8cff', slideFrom: slide, alpha: prev ? a : 1 });
+    // tap ripple on the suggested question
+    const tp = prog(lt, 0.45, 0.95);
+    if (tp > 0 && tp < 1) { const cx = PH.x + PH.w * 0.33, cy = PH.y + PH.h * 0.764; ctx.save(); ctx.globalAlpha = (1 - tp) * 0.7; ctx.fillStyle = '#b9a8ff'; ctx.beginPath(); ctx.arc(cx, cy, 20 + tp * 90, 0, 7); ctx.fill(); ctx.restore(); }
+    label(t, T.morph + 0.35, 'Ask her about your color.', 'She only answers from your readings.', { y: 190, size: 84 });
+  } else if (t < T.story) { // BREATHE
+    const lt = t - T.breathe; const sw = eInOut(prog(lt, 0.7, 1.2));
+    auraBg(t, [mix('#d43ad8', '#e8c020', sw), mix('#8a2ad8', '#ffb020', sw), mix('#ff5ae6', '#fff080', sw)], 0.6, 0.5);
+    const cw = 430, ch = 540, y = 700;
+    const pb = eBack(prog(lt, 0, 0.35)), pa = eBack(prog(lt, 0.6, 0.95));
+    for (const [img, x, p, lab] of [[IM.before, 90, pb, 'Before'], [IM.after, 560, pa, 'After']]) {
+      if (p <= 0) continue;
+      ctx.save(); ctx.translate(x + cw / 2, y + ch / 2); ctx.scale(lerp(0.6, 1, p), lerp(0.6, 1, p)); ctx.rotate(lerp(x < 500 ? -0.12 : 0.12, x < 500 ? -0.03 : 0.03, p));
+      ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 50; ctx.fillStyle = '#f4f2f0'; ctx.fillRect(-cw / 2 - 18, -ch / 2 - 18, cw + 36, ch + 90); ctx.shadowBlur = 0;
+      ctx.drawImage(img, -cw / 2, -ch / 2, cw, ch);
+      ctx.font = '400 30px "Inter Display"'; ctx.fillStyle = '#333'; ctx.textAlign = 'left'; ctx.fillText(lab, -cw / 2, ch / 2 + 50);
+      ctx.restore();
+    }
+    label(t, T.breathe, 'Breathe.', null, { y: 300, size: 120 });
+    if (lt > 0.7) label(t, T.breathe + 0.7, 'Watch it shift.', 'Same session. One minute of slow breathing.', { y: 1480, size: 100, subSize: 40 });
+  } else if (t < T.end) { // STORY
+    auraBg(t, ['#d43ad8', '#ff5ae6', '#7a1c8a'], 0.55, 0.55);
+    phone(seq('story', t, T.story), t, { enter: T.story, glow: '#ff5ae6' });
+    label(t, T.story + 0.15, 'Post it.', 'Your color, made for your Story.', { y: 190, size: 120 });
+  } else { // END
+    const lt = t - T.end;
+    auraBg(t, PEARL, 0.6, 0.42);
+    const p = eBack(prog(lt, 0, 0.5)); const size = 300;
+    for (let i = 0; i < 4; i++) { const rp = ((lt + i * 0.6) % 2.4) / 2.4; ctx.save(); ctx.globalAlpha = (1 - rp) * 0.35 * prog(lt, 0.3, 0.8); ctx.strokeStyle = '#fff'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(W / 2, 700, 170 + rp * 420, 0, 7); ctx.stroke(); ctx.restore(); }
+    ctx.save(); ctx.translate(W / 2, 700); ctx.scale(lerp(0.3, 1, p), lerp(0.3, 1, p)); ctx.shadowColor = 'rgba(214,194,255,0.9)'; ctx.shadowBlur = 70; rr(-size / 2, -size / 2, size, size, 68); ctx.fillStyle = '#fff'; ctx.fill(); ctx.shadowBlur = 0; ctx.clip(); ctx.drawImage(IM.icon, -size / 2, -size / 2, size, size); ctx.restore();
+    label(t, T.end + 0.25, 'Affelion Halo', 'Your heartbeat, in color.', { y: 1040, size: 110, subSize: 46 });
+    const cp = eBack(prog(lt, 0.9, 1.25));
+    if (lt > 0.9) {
+      ctx.save(); ctx.globalAlpha = prog(lt, 0.9, 1.05); ctx.translate(W / 2, 1290); ctx.scale(lerp(0.7, 1, cp), lerp(0.7, 1, cp));
+      rr(-210, -54, 420, 108, 54); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.font = '500 46px "Inter Display"'; ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Coming soon', 0, 2); ctx.restore();
+    }
+    text('First scan free, then one free scan a week.', W / 2, 1460, { size: 36, weight: 300, alpha: prog(lt, 1.4, 1.8) * 0.75 });
+    // fade to black at the very end
+    if (t > T.done - 0.35) { ctx.fillStyle = `rgba(0,0,0,${prog(t, T.done - 0.35, T.done)})`; ctx.fillRect(0, 0, W, H); }
+  }
+}
+window.__ready = loadAll().then(() => true);
+window.render = render; window.TOTAL = T.done;
+</script></body></html>
