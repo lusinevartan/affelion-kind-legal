@@ -22,10 +22,10 @@ normally.
 
 You must be at least 13. If you are under 18, use Halo with a parent's or guardian's permission.
 
-## 3. Free use and Halo Pro
+## 3. Halo Pro
 
-Your first check-in is free, then you get one free check-in a week. **Halo Pro** adds unlimited
-check-ins and practice, the full breakdown, history, Sasha, and clean exports.
+Affelion Halo needs **Halo Pro**, a subscription or a one-time lifetime purchase. Halo Pro includes
+unlimited check-ins and practice, the full breakdown, history, Sasha, and clean exports.
 
 - **Subscriptions** (yearly or monthly) renew automatically at the price shown in the app until you
   cancel. Payment is charged to your Apple ID or Google Play account.

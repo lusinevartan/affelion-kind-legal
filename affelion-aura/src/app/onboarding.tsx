@@ -5,22 +5,25 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Button, Text } from '../ui/components';
 import { colors, space } from '../ui/theme';
-import { useAppActions } from '../features/store/AppStore';
+import { useAppActions, useAppState } from '../features/store/AppStore';
+import { FREE_SCANS_ENABLED } from '../services/freeTier';
 import { AuraView } from '../render/fluid/AuraView';
 import { PREVIEW_PARAMS } from '../features/scan/previewParams';
 
 /**
- * Three pages on the black stage, over one live preview. One statement each, set large; what
- * it is, how it is made, what it is for. Permissions are asked for when the scan starts.
+ * Three short pages on the black stage, over one live preview: the hook, how it works, what it
+ * is for. One statement each, a sentence or two under it, then the paywall. Camera and
+ * microphone permissions are asked for when the first scan starts, not here.
  */
-const PAGES = [
-  { n: '01', title: 'Grounding you can see.', body: 'A one-minute check-in. Affelion Halo turns your approximate pulse, how much it varies, and your voice into a living color portrait. Every color traces to a number.' },
-  { n: '02', title: 'One minute. Three readings.', body: 'Fingertip on the rear camera for your pulse and how much it varies. Front camera for your outline. Five seconds of your voice for its pitch and how much it moves. All of it stays on your phone.' },
-  { n: '03', title: 'Breathe. Watch it settle.', body: 'A few minutes of paced breathing, and the portrait moves with your heart rhythm. Every color follows a fixed rule from a measurement. Nothing is predicted or diagnosed. Not a medical device.' },
+export const PAGES = [
+  { n: '01', title: 'What color\nis your\nheartbeat?', body: 'One minute with your phone becomes a living color portrait. Every color comes from a real reading.' },
+  { n: '02', title: 'Face. Fingertip. Voice.', body: 'Look at the front camera, rest a fingertip on the back camera, then say a few words. That is the whole minute, and it all stays on your phone.' },
+  { n: '03', title: 'Breathe. Watch it shift.', body: 'Slow your breathing and your color moves with your heart rhythm. Nothing is predicted or diagnosed. Not a medical device.' },
 ];
 
 export default function Onboarding() {
   const { completeOnboarding } = useAppActions();
+  const { entitlement } = useAppState();
   const insets = useSafeAreaInsets();
   const [page, setPage] = React.useState(0);
   const width = Dimensions.get('window').width;
@@ -30,7 +33,13 @@ export default function Onboarding() {
     const p = Math.round(e.nativeEvent.contentOffset.x / width);
     if (p !== page) setPage(p);
   };
-  const finish = () => completeOnboarding().then(() => router.replace('/home'));
+  // Pay first: a new person goes from here to the paywall. Someone who already has Pro (a
+  // restore on a new phone) goes straight Home.
+  const finish = () =>
+    completeOnboarding().then(() => {
+      if (entitlement.isPro || FREE_SCANS_ENABLED) router.replace('/home');
+      else router.replace({ pathname: '/paywall', params: { gate: '1' } });
+    });
   const next = () => {
     if (page < PAGES.length - 1) {
       scrollRef.current?.scrollTo({ x: (page + 1) * width, animated: true });
@@ -65,7 +74,7 @@ export default function Onboarding() {
           ))}
         </ScrollView>
         <View style={styles.actions}>
-          <Button label={page === PAGES.length - 1 ? 'Begin' : 'Continue'} onPaper={false} onPress={next} block />
+          <Button label={page === PAGES.length - 1 ? 'Get started' : 'Continue'} onPaper={false} onPress={next} block />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 }}>
             <View style={styles.dots}>
               {PAGES.map((_, i) => (

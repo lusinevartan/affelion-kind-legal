@@ -94,7 +94,7 @@ export default function ReportScreen() {
 
       <Card style={{ marginTop: space.xl }}>
         <Text variant="eyebrow" color={colors.bone60}>
-          MEASUREMENTS
+          Measurements
         </Text>
         <MetricRow label="Heart rate" value={heart.bpm.toFixed(0)} unit="bpm" note={`${heart.beatCount} beats over ${heart.durationSec.toFixed(0)} s`} />
         <MetricRow label="Heartbeat variation" value={heart.rmssd.toFixed(0)} unit="ms" note={`${hrvWord} for this pulse · RMSSD`} />
@@ -115,7 +115,7 @@ export default function ReportScreen() {
 
       <Card style={{ marginTop: space.lg }}>
         <Text variant="eyebrow" color={colors.bone60}>
-          AGAINST YOUR USUAL
+          Against your usual
         </Text>
         {insight.trendColorId ? (
           <View style={{ marginTop: space.sm }}>
@@ -130,7 +130,7 @@ export default function ReportScreen() {
 
       <Card style={{ marginTop: space.lg }}>
         <Text variant="eyebrow" color={colors.bone60}>
-          REGIONS
+          Regions
         </Text>
         {aura.regions.map((r) => (
           <View key={r.id} style={{ marginTop: space.lg }}>
@@ -144,7 +144,7 @@ export default function ReportScreen() {
 
       <Card style={{ marginTop: space.lg }}>
         <Text variant="eyebrow" color={colors.bone60}>
-          HOW THE PORTRAIT IS DRAWN
+          How the portrait is drawn
         </Text>
         <MetricRow label="Hue" value={`${aura.hue}`} unit="°" />
         <MetricRow label="Color strength" value={aura.saturation.toFixed(2)} note="Stronger when your voice moves more" />
@@ -158,7 +158,7 @@ export default function ReportScreen() {
 
       <Card style={{ marginTop: space.lg }}>
         <Text variant="eyebrow" color={colors.bone60}>
-          THE COLOR KNOWLEDGE BASE
+          The color knowledge base
         </Text>
         <View style={{ marginTop: space.sm }}>
           {AURA_COLOR_IDS.map((cid) => (

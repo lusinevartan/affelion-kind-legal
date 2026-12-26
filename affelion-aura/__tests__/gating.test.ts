@@ -4,7 +4,7 @@
  */
 jest.mock('../src/services/storage', () => ({ getSetting: jest.fn(), setSetting: jest.fn() }));
 jest.mock('react-native-purchases', () => ({ __esModule: true, default: {}, INTRO_ELIGIBILITY_STATUS: {}, LOG_LEVEL: {}, PURCHASES_ERROR_CODE: {} }));
-import { accessFor } from '../src/services/freeTier';
+import { FREE_SCANS_ENABLED, accessFor, accessFor as accessForPlan } from '../src/services/freeTier';
 import { pricesStatusFor } from '../src/services/entitlements';
 import { toEntitlement } from '../src/services/purchases/revenueCat';
 
@@ -21,7 +21,13 @@ describe('access rules', () => {
     expect(a.canPractice).toBe(true);
   });
 
-  it('the free plan gets one scan a week and one practice', () => {
+  it('pay first: without Pro nothing is free, not even the first scan', () => {
+    expect(FREE_SCANS_ENABLED).toBe(false);
+    expect(accessFor({ isPro: false, lastFreeScanAt: null, freePracticeUsed: false }, NOW)).toMatchObject({ canScan: false, canPractice: false, freeScansLeft: 0, nextFreeScanAt: null });
+  });
+
+  it('with free scans switched back on, the free plan gets one scan a week and one practice', () => {
+    const accessFor = (p: Parameters<typeof accessForPlan>[0], now: number) => accessForPlan(p, now, true);
     expect(accessFor({ isPro: false, lastFreeScanAt: null, freePracticeUsed: false }, NOW)).toMatchObject({ canScan: true, canPractice: true, freeScansLeft: 1 });
     expect(accessFor({ isPro: false, lastFreeScanAt: NOW - DAY, freePracticeUsed: true }, NOW)).toMatchObject({ canScan: false, canPractice: false, freeScansLeft: 0, nextFreeScanAt: NOW + 6 * DAY });
     expect(accessFor({ isPro: false, lastFreeScanAt: NOW - 7 * DAY, freePracticeUsed: true }, NOW).canScan).toBe(true);

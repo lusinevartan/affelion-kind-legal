@@ -13,6 +13,7 @@ import { getCachedMask } from '../features/scan/sessionCache';
 import { PREVIEW_PARAMS } from '../features/scan/previewParams';
 import { formatDate } from '../ui/format';
 import { freeScanStatus } from '../services/entitlements';
+import { FREE_SCANS_ENABLED } from '../services/freeTier';
 import { isToday, weeklyStreak } from '../core/insight/streak';
 import { useNow } from '../ui/useNow';
 
@@ -96,16 +97,16 @@ export default function Home() {
         )}
 
         <View style={styles.actions}>
-          <Button label={canScan ? (latest ? 'New scan' : 'Begin scan') : 'Unlock scans'} onPress={() => router.push(canScan ? '/scan' : '/paywall')} block />
+          <Button label={canScan ? (latest ? 'New scan' : 'Begin scan') : 'See plans'} onPress={() => router.push(canScan ? '/scan' : '/paywall')} block />
           <View style={styles.links}>
             {latest ? (
-              <Button label={practices.length ? 'Practice' : 'First practice, free'} variant="ghost" onPress={() => router.push({ pathname: '/practice', params: { scanId: latest.id } })} />
+              <Button label={practices.length || !FREE_SCANS_ENABLED ? 'Practice' : 'First practice, free'} variant="ghost" onPress={() => router.push({ pathname: '/practice', params: { scanId: latest.id } })} />
             ) : null}
             {scans.length > 0 ? <Button label="History" variant="ghost" onPress={() => router.push('/history')} /> : null}
             {!latest ? <Button label="How it works" variant="ghost" onPress={() => router.push('/how')} /> : null}
           </View>
           <Text variant="caption" color={colors.fg60}>
-            {entitlement.isPro ? 'Pro · unlimited' : freeScanStatus(nextFreeScanAt, now)} · Not a medical device
+            {entitlement.isPro ? 'Pro · unlimited' : FREE_SCANS_ENABLED ? freeScanStatus(nextFreeScanAt, now) : 'Pro is needed for new scans'} · Not a medical device
           </Text>
         </View>
       </View>

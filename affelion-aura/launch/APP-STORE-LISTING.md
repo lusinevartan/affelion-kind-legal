@@ -42,8 +42,8 @@ WHAT YOU GET
 • Sasha: a friendly guide who explains your portrait using only what was measured.
 • History: see how your colors move over time.
 
-FREE AND PRO
-First scan free, then one free scan a week. Halo Pro unlocks unlimited check-ins and practice, the full breakdown, history, Sasha, and clean exports. Pro is an auto-renewing subscription with a free trial on the annual plan; prices are shown in the app before you subscribe. Cancel anytime in your Apple ID settings at least 24 hours before renewal.
+AFFELION HALO PRO
+Affelion Halo runs on Halo Pro. Start with a 7-day free trial on the yearly plan, or choose monthly. Pro includes unlimited check-ins and practice, the full breakdown, history, Sasha, and clean exports. Pro is an auto-renewing subscription; prices are shown in the app before you subscribe. Cancel anytime in your Apple ID settings at least 24 hours before renewal.
 
 WORKS BEST
 Hold still with your fingertip fully covering the back camera and flash, in a comfortably lit room, with warm hands.
@@ -120,7 +120,7 @@ What's different from photo filters and color quizzes: colors come from real mea
 
 Privacy: camera frames and audio are processed on the device and discarded. No account. Purchases are handled by Apple through RevenueCat.
 
-Subscriptions: Halo Pro (yearly with a 7-day free trial, monthly) and a lifetime purchase. First scan free, then one free scan a week. The paywall appears after the first portrait; Restore Purchases is on the paywall and in Settings.
+Subscriptions: Halo Pro (yearly with a 7-day free trial, monthly) and a lifetime purchase. Pay first: the paywall appears right after the intro, before the first check-in. Restore Purchases is on the paywall and in Settings.
 
 Demo video of a complete check-in: {link to 60-second screen recording}
 

@@ -113,7 +113,7 @@ One row per phone. Test numbers refer to `launch/DEVICE-TEST.md`.
 
 **Not yet: waiting on Needs Lusine steps 1–9.** Claude's side is complete:
 - **Build:** version 1.0.0, build number set by EAS (`autoIncrement`), iOS bundle `com.affelion.aura` (fixed by the existing App Store record), Android package `com.affelion.halo` (Lusine, Nov 20; locked at the first Play upload), iPhone only, `ITSAppUsesNonExemptEncryption: false`, Corona icon, no simulated purchases or test text possible in Release (tested). No build has been made yet (step 3).
-- **Tested here:** 152 automated tests (paywall content and timing, restore through RevenueCat, gating, release safety, permissions text, disclaimer, reading gate, free plan, streak and more), typecheck, lint, `expo-doctor` 20/20, every screen at iPhone 6.9", 6.5" and Android sizes in the web review build.
+- **Tested here:** 172 automated tests (paywall content and timing, the pay-first gate, restore through RevenueCat, gating, release safety, permissions text, disclaimer, reading gate, streak and more), typecheck, lint, `expo-doctor` 20/20, every screen at iPhone 6.9", 6.5" and Android sizes in the web review build.
 - **Not tested:** anything on a real phone. The pulse, outline and microphone modules have never run on hardware; expect fixes after the first device run (step 7). Purchases in sandbox (step 6).
 - **Known risks:** "Halo" is a crowded word in wellness (NAME-CHECK.md); the first device run may need native fixes.
 
@@ -134,7 +134,8 @@ One row per phone. Test numbers refer to `launch/DEVICE-TEST.md`.
 ### Phase C — Days 1–30
 - [ ] First update shipped
 - [ ] Paywall right after the first portrait reveal
-- [x] Hide lifetime behind "Prefer to pay once?" and first scan free, then one free scan a week: decided by Lusine Nov 20 and built for 1.0.
+- [x] Hide lifetime behind "Prefer to pay once?": decided by Lusine Nov 20.
+- [x] **Pay first** (Lusine, Dec 26): no free scans. Onboarding → paywall (no close button, can't be swiped away) → Home. Yearly starts with the 7-day free trial; monthly is charged on the spot. Replaces "first scan free, then one a week". Switch back with `FREE_SCANS_ENABLED` in `src/services/freeTier.ts`. Onboarding copy simplified; Unslop polish pass (sentence-case labels, widow control on headlines).
 - [ ] Creator offer-code plan drafted (Needs Lusine)
 - [ ] Ad test only if approved and a reel is winning (cap $300)
 

@@ -1,4 +1,5 @@
 # Affelion Halo: first iPhone test
+> **Dec 26: the app is now pay first.** Section 6 below describes the old free plan and no longer applies. For the first run, paywall and purchases, follow `DEVICE-TEST.md` sections A and B.
 
 Use the **TestFlight** build made with `--profile testflight`. It has a **Debug** link on the scan
 screen (top right, next to Stop) and in Settings. The App Store build never shows it.

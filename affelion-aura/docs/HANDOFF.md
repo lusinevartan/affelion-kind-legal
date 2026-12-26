@@ -70,7 +70,7 @@ The scan needs a phone: camera, flash and microphone do not exist in the browser
 
 ## Business model as built
 
-First scan free, then one free scan a week, plus one free practice. Halo Pro: $12.99 a month, $69.99 a year (shown as
+Pay first (Dec 26): no free scans; the paywall follows the intro, with a 7-day free trial on yearly. Halo Pro: $12.99 a month, $69.99 a year (shown as
 $5.83 a month, marked best value), $199 lifetime (hidden behind "Prefer to pay once?"). The paywall,
 titled "Keep your Halo", opens once by itself two seconds after a free person's first portrait.
 A reading with a shaky signal or a pulse outside 40 to 140 is not saved and does not use the free

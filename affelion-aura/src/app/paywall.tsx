@@ -1,20 +1,28 @@
 import * as React from 'react';
 import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Button, Rule, Screen, Text } from '../ui/components';
 import { colors, space } from '../ui/theme';
 import { PLANS, purchasesAreSimulated, purchasesAvailable, type PlanId } from '../services/entitlements';
 import { useAppActions, useAppState } from '../features/store/AppStore';
 import { PRIVACY_URL, TERMS_URL, openLink } from '../services/links';
-import { trialButton, trialTerms } from '../services/trial';
+import { noWidow } from '../ui/format';
+import { trialButton, trialLength, trialTerms, type Trial } from '../services/trial';
 
 /** What Pro adds, in plain words. Four lines, no more. */
 export const BENEFITS = [
-  'A new color every day, unlimited',
-  'The full breakdown behind your color',
+  'Your color, as often as you like',
+  'The full breakdown behind every color',
   'Your history, and how it moves',
-  'Sasha and clean, watermark-free exports',
+  'Sasha, your guide, plus clean exports',
 ];
+
+/** The first-time headline: the free trial when the store offers one, in plain words. */
+export function gateHeadline(trial: Trial | null): string {
+  if (!trial) return 'Find your color.';
+  if ((trial.unit === 'day' && trial.count === 7) || (trial.unit === 'week' && trial.count === 1)) return 'Start your free week.';
+  return `Try it free for ${trialLength(trial)}.`;
+}
 
 /** Closing always goes back to where the person was: the portrait, when it opened from one. */
 function close(from: string | undefined) {
@@ -24,10 +32,11 @@ function close(from: string | undefined) {
 }
 
 /**
- * Soft paywall, set like a price list on the table: no countdowns, no badges shouting, the
+ * The paywall, set like a price list on the table: no countdowns, no badges shouting, the
  * annual plan marked best value in words, cancel and restore in plain sight. Annual and
  * monthly are listed; the one-time purchase sits behind a quiet link so the choice stays
- * simple.
+ * simple. Opened with `gate`, it is the first-time paywall after onboarding: Affelion Halo is
+ * pay first, so it has no close button and cannot be swiped away. Restore stays in reach.
  */
 /** The renewal sentence Apple and Google ask for, in plain words, at a readable size. */
 export function renewalTerms(plan: PlanId, trial: boolean): string {
@@ -38,7 +47,8 @@ export function renewalTerms(plan: PlanId, trial: boolean): string {
 }
 
 export default function Paywall() {
-  const { from } = useLocalSearchParams<{ from?: string }>();
+  const { from, gate: gateParam } = useLocalSearchParams<{ from?: string; gate?: string }>();
+  const gate = gateParam === '1';
   const { entitlement, prices, pricesStatus } = useAppState();
   const { purchase, restore, manageSubscriptions, refreshPrices } = useAppActions();
   const pricesReady = pricesStatus === 'ready';
@@ -55,15 +65,20 @@ export default function Paywall() {
   }, [showOnce, prices]);
   // A free trial appears only when the store offers one on the chosen plan to this person.
   const trial = prices[plan]?.trial ?? null;
+  // The headline follows the yearly plan's offer, so it does not change as the person taps plans.
+  const headline = gate ? gateHeadline(prices.annual?.trial ?? null) : 'Keep your Halo.';
+  // After paying or restoring, a first-time person goes Home, where one tap starts the scan.
+  const done = () => {
+    if (gate) router.replace('/home');
+    else if (from) router.replace({ pathname: '/report/[id]', params: { id: from } });
+    else close(from);
+  };
 
   const buy = async () => {
     try {
       setBusy(true);
       const e = await purchase(plan);
-      if (e.isPro) {
-        if (from) router.replace({ pathname: '/report/[id]', params: { id: from } });
-        else close(from);
-      }
+      if (e.isPro) done();
     } catch (err) {
       Alert.alert('Purchase did not complete', err instanceof Error ? err.message : 'Please try again.');
     } finally {
@@ -73,23 +88,31 @@ export default function Paywall() {
 
   return (
     <Screen scroll>
+      <Stack.Screen options={{ gestureEnabled: !gate }} />
       <View style={styles.header}>
         <Text variant="eyebrow" color={colors.bone70}>
           Affelion Halo Pro
         </Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="Not now, close" hitSlop={12} onPress={() => close(from)} style={styles.close}>
-          <Text variant="eyebrow" color={colors.bone70}>
-            Not now
-          </Text>
-          <Text variant="heading" color={colors.bone} style={{ fontSize: 20, lineHeight: 22 }}>
-            ✕
-          </Text>
-        </Pressable>
+        {gate ? null : (
+          <Pressable accessibilityRole="button" accessibilityLabel="Not now, close" hitSlop={12} onPress={() => close(from)} style={styles.close}>
+            <Text variant="eyebrow" color={colors.bone70}>
+              Not now
+            </Text>
+            <Text variant="heading" color={colors.bone} style={{ fontSize: 20, lineHeight: 22 }}>
+              ✕
+            </Text>
+          </Pressable>
+        )}
       </View>
 
-      <Text variant="display" style={{ marginTop: space.xxxl }}>
-        Keep your Halo.
+      <Text variant="display" accessibilityRole="header" style={{ marginTop: space.xxxl }}>
+        {noWidow(headline)}
       </Text>
+      {gate && prices.annual?.trial ? (
+        <Text variant="bodySmall" color={colors.bone70} style={{ marginTop: space.md, maxWidth: 340 }}>
+          Cancel in Settings at least a day before it ends and you pay nothing.
+        </Text>
+      ) : null}
       <View style={{ marginTop: space.lg, gap: space.sm, maxWidth: 340 }}>
         {BENEFITS.map((b) => (
           <View key={b} style={styles.benefit}>
@@ -183,7 +206,14 @@ export default function Paywall() {
         {renewalTerms(plan, !!trial)}
       </Text>
       <View style={{ flexDirection: 'row', gap: space.xl, marginTop: space.sm }}>
-        <Button label="Restore Purchases" variant="ghost" onPress={() => void restore().then((e) => Alert.alert(e.isPro ? 'Restored' : 'Nothing to restore', e.isPro ? 'Pro is active.' : 'No previous purchase was found for this account.'))} />
+        <Button label="Restore Purchases" variant="ghost" onPress={() =>
+            void restore()
+              .then((e) => {
+                Alert.alert(e.isPro ? 'Restored' : 'Nothing to restore', e.isPro ? 'Pro is active.' : 'No previous purchase was found for this account.');
+                if (e.isPro) done();
+              })
+              .catch(() => Alert.alert('Could not restore', 'Check your connection and try again.'))
+          } />
         <Button label="Manage or cancel" variant="ghost" onPress={() => void manageSubscriptions()} />
       </View>
       <View style={{ flexDirection: 'row', gap: space.xl }}>

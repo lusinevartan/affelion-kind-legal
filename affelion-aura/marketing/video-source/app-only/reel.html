@@ -208,7 +208,7 @@ function render(t) {
       rr(-210, -54, 420, 108, 54); ctx.fillStyle = '#fff'; ctx.fill();
       ctx.font = '500 46px "Inter Display"'; ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('Coming soon', 0, 2); ctx.restore();
     }
-    text('First scan free, then one free scan a week.', W / 2, 1460, { size: 36, weight: 300, alpha: prog(lt, 1.4, 1.8) * 0.75 });
+    text('Start with a free week.', W / 2, 1460, { size: 36, weight: 300, alpha: prog(lt, 1.4, 1.8) * 0.75 });
     // fade to black at the very end
     if (t > T.done - 0.35) { ctx.fillStyle = `rgba(0,0,0,${prog(t, T.done - 0.35, T.done)})`; ctx.fillRect(0, 0, W, H); }
   }

@@ -8,6 +8,7 @@ import { Button, Card, Screen, Text } from '../ui/components';
 import { colors, space } from '../ui/theme';
 import { useAppActions, useAppState } from '../features/store/AppStore';
 import { PLANS, freeScanStatus } from '../services/entitlements';
+import { FREE_SCANS_ENABLED } from '../services/freeTier';
 import { useNow } from '../ui/useNow';
 import { PRIVACY_URL, SUPPORT_URL, TERMS_URL, openLink } from '../services/links';
 
@@ -18,7 +19,7 @@ export default function Settings() {
   const plan = PLANS.find((p) => p.id === entitlement.plan);
 
   const confirmDelete = () => {
-    Alert.alert('Delete all data?', 'Every scan, photo, portrait, practice session and setting on this device will be removed. This cannot be undone. Your plan and your free-scan week are not affected.', [
+    Alert.alert('Delete all data?', 'Every scan, photo, portrait, practice session and setting on this device will be removed. This cannot be undone. Your plan is not affected.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete everything', style: 'destructive', onPress: () => void deleteAllData() },
     ]);
@@ -40,17 +41,19 @@ export default function Settings() {
 
       <Card style={{ marginTop: space.xl }}>
         <Text variant="eyebrow" color={colors.bone60}>
-          PLAN
+          Plan
         </Text>
         <Text variant="heading" style={{ marginTop: space.sm }}>
-          {entitlement.isPro ? `Pro · ${plan?.title ?? ''}` : 'Free'}
+          {entitlement.isPro ? `Pro · ${plan?.title ?? ''}` : FREE_SCANS_ENABLED ? 'Free' : 'No plan'}
         </Text>
         <Text variant="bodySmall" color={colors.bone70} style={{ marginTop: 4 }}>
           {entitlement.isPro
             ? entitlement.expiresAt
               ? `Renews or ends ${formatDate(entitlement.expiresAt)}. You can cancel any time and keep Pro until that date.`
               : 'Lifetime access. Nothing renews.'
-            : `${freeScanStatus(nextFreeScanAt, now)}. First scan free, then one free scan a week. Pro is unlimited.`}
+            : FREE_SCANS_ENABLED
+              ? `${freeScanStatus(nextFreeScanAt, now)}. First scan free, then one free scan a week. Pro is unlimited.`
+              : 'Start Pro to scan, practice and see the full breakdown. Yearly starts with a free week.'}
         </Text>
         <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.lg }}>
           {entitlement.isPro ? (
@@ -72,7 +75,7 @@ export default function Settings() {
 
       <Card style={{ marginTop: space.lg }}>
         <Text variant="eyebrow" color={colors.bone60}>
-          PRIVACY
+          Privacy
         </Text>
         <Text variant="bodySmall" color={colors.bone70} style={{ marginTop: space.sm }}>
           Camera frames and sound are handled on this phone and then thrown away. Only the numbers from your scan, the settings that draw your portrait, and the photo you see with its outline are saved, here on your phone. Portraits leave the device only when you save or share them. If the guide is connected to a server, it receives the numbers from a scan and your question, never images or audio.
@@ -87,7 +90,7 @@ export default function Settings() {
 
       <Card style={{ marginTop: space.lg }}>
         <Text variant="eyebrow" color={colors.bone60}>
-          ABOUT
+          About
         </Text>
         <Text variant="bodySmall" color={colors.bone70} style={{ marginTop: space.sm }}>
           Affelion Halo turns your heart rate, how much it varies, and the pitch of your voice into color and motion. It does not read energy fields or make predictions. Sasha, the guide, is an AI assistant that answers only from the color knowledge base and your own measurements. Her portrait is a generated image, not a photograph of a real person.

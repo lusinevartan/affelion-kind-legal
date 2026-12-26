@@ -60,8 +60,8 @@ WHAT YOU GET
 • Sasha: a friendly guide who explains your portrait using only what was measured.
 • History: see how your colors move over time.
 
-FREE AND PRO
-First scan free, then one free scan a week. Halo Pro unlocks unlimited check-ins and practice, the full breakdown, history, Sasha, and clean exports. Pro is an auto-renewing subscription with a free trial on the annual plan; prices are shown in the app before you subscribe. Cancel anytime in your Apple ID settings at least 24 hours before renewal.
+AFFELION HALO PRO
+Affelion Halo runs on Halo Pro. Start with a 7-day free trial on the yearly plan, or choose monthly. Pro includes unlimited check-ins and practice, the full breakdown, history, Sasha, and clean exports. Pro is an auto-renewing subscription; prices are shown in the app before you subscribe. Cancel anytime in your Apple ID settings at least 24 hours before renewal.
 
 WORKS BEST
 Hold still with your fingertip fully covering the back camera and flash, in a comfortably lit room, with warm hands.
@@ -119,17 +119,16 @@ HOW TO DO A CHECK-IN (no account needed)
 2. Face: look at the front camera. The app finds your outline and takes one photo.
 3. Fingertip: cover the BACK camera and the flash together with one fingertip and hold still for about 30 to 40 seconds. The flash turns on so light passes through the fingertip; that is how the pulse is read.
 4. Voice: say a few words for about five seconds. "Skip the voice step" is available.
-5. The portrait appears with one of 20 colors. If the reading is not clear, the app says "We couldn't get a clear reading..." and that try does not use the free check-in.
+5. The portrait appears with one of 20 colors. If the reading is not clear, the app says "We couldn't get a clear reading..." and nothing is saved.
 A simulator cannot read a pulse, so please test on an iPhone.
 
 CAMERA AND MICROPHONE
 Both are used only during the check-in, on the device. Camera frames and audio are processed in memory and discarded; audio is never recorded. The one photo, the outline and the numbers are stored only on the device, and Settings > Delete all data removes them. No account, no analytics, no ads, no tracking. Purchases go through Apple, with RevenueCat checking subscription status. Sasha, the in-app guide, is labeled as an AI; in this version her answers are built on the device from the user's own numbers and nothing is sent to a server.
 
 SUBSCRIPTIONS AND THE PAYWALL
-Free: the first check-in is free, then one free check-in a week, plus one breathing practice.
-Affelion Halo Pro: yearly (with a 7-day free trial for eligible users) and monthly auto-renewing subscriptions, and a one-time lifetime purchase (behind "Prefer to pay once?").
-To reach the paywall: it opens by itself two seconds after the first portrait. It can also be opened any time from the portrait ("See the full breakdown"), from Home once the free check-in is used ("Unlock scans"), or from Settings ("See plans").
-The paywall shows each price and billing period from the store, the trial terms, the renewal terms, Restore Purchases, Terms of Use and Privacy Policy. "Not now" with the close mark returns to the portrait.
+Affelion Halo is a paid app with a free trial. After the three intro pages, the paywall opens before the first check-in; there is no free tier. Please subscribe with your sandbox account to review the app: the yearly plan starts with a 7-day free trial for eligible users.
+Affelion Halo Pro: yearly (with the 7-day free trial) and monthly auto-renewing subscriptions, and a one-time lifetime purchase (behind "Prefer to pay once?").
+The paywall shows each price and billing period from the store, the trial terms, the renewal terms, Restore Purchases, Terms of Use and Privacy Policy. Restore Purchases on this first paywall brings back an earlier purchase and opens the app. After a subscription ends, earlier portraits stay viewable and "See plans" on Home and in Settings opens the paywall again.
 
 RESTORING PURCHASES
 Restore Purchases is on the paywall and in Settings. It needs no account or sign-in.

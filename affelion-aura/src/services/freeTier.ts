@@ -1,7 +1,13 @@
 /**
- * The free plan: the first scan is free, then one free scan every seven days. Pure functions,
- * no storage, so they are easy to test. Storage lives in entitlements.ts.
+ * Access rules. Affelion Halo is pay first: nothing is free, and a new person starts Pro (with
+ * the store's free week on the yearly plan) before their first scan. The old free plan, one
+ * free scan every seven days, is kept behind FREE_SCANS_ENABLED so it can be switched back on
+ * without new code. Pure functions, no storage, so they are easy to test. Storage lives in
+ * entitlements.ts.
  */
+
+/** Off: a subscription (or its free trial) is needed to scan or practice. */
+export const FREE_SCANS_ENABLED = false;
 
 /** Free scans come back once a week. */
 export const FREE_SCAN_INTERVAL_MS = 7 * 24 * 3600 * 1000;
@@ -36,10 +42,12 @@ export interface Access {
 }
 
 /**
- * What a person may do right now. Pro opens everything; the free plan gets one scan a week and
- * one practice session. Every Pro gate in the app reads from this or from `isPro` directly.
+ * What a person may do right now. Pro opens everything. With free scans switched on, the free
+ * plan gets one scan a week and one practice session; with them off, nothing. Every Pro gate in
+ * the app reads from this or from `isPro` directly.
  */
-export function accessFor(p: { isPro: boolean; lastFreeScanAt: number | null; freePracticeUsed: boolean }, now: number): Access {
+export function accessFor(p: { isPro: boolean; lastFreeScanAt: number | null; freePracticeUsed: boolean }, now: number, freeScans: boolean = FREE_SCANS_ENABLED): Access {
+  if (!freeScans) return { canScan: p.isPro, canPractice: p.isPro, freeScansLeft: 0, nextFreeScanAt: null };
   const next = nextFreeScanAt(p.lastFreeScanAt, now);
   const freeScansLeft = next === null ? 1 : 0;
   return {

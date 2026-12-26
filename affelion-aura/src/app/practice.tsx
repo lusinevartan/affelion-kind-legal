@@ -16,6 +16,7 @@ import { PolaroidCard } from '../render/polaroid/PolaroidCard';
 import { PRACTICE, PRACTICE_COPY } from '../core/practice/practiceMachine';
 import { AURA_COLORS } from '../core/color/palette';
 import type { PracticeMode } from '../core/practice/practiceMachine';
+import { FREE_SCANS_ENABLED } from '../services/freeTier';
 
 /**
  * Practice: paced breathing with the aura responding live to heart-rhythm coherence.
@@ -98,7 +99,7 @@ export default function PracticeScreen() {
       <Screen>
         <Text variant="title">Practice is part of Pro</Text>
         <Text variant="body" color={colors.bone70} style={{ marginTop: space.md }}>
-          Your free session is used. Pro includes unlimited guided practice with live feedback, before-and-after portraits, and a record of your usual numbers.
+          {FREE_SCANS_ENABLED ? 'Your free session is used. ' : ''}Pro includes unlimited guided practice with live feedback, before-and-after portraits, and a record of your usual numbers.
         </Text>
         <Button label="See plans" onPress={() => router.push('/paywall')} style={{ marginTop: space.xl }} block />
         <Button label="Back" variant="ghost" onPress={() => router.back()} style={{ marginTop: space.sm }} block />
@@ -121,7 +122,7 @@ export default function PracticeScreen() {
           Breathe slowly with the light, fingertip on the rear camera. As your heart rhythm steadies, the portrait settles. What is measured: how much your heartbeat varies and how steady its rhythm is.
         </Text>
         <Card style={{ marginTop: space.xl, gap: space.md }}>
-          <Text variant="eyebrow" color={colors.bone60}>MODE</Text>
+          <Text variant="eyebrow" color={colors.bone60}>Mode</Text>
           <View style={{ flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' }}>
             {([
               ['practice', `Breathe at ${rate}/min`],
@@ -134,7 +135,7 @@ export default function PracticeScreen() {
           </View>
           {mode === 'practice' ? (
             <>
-              <Text variant="caption" color={colors.bone50} style={{ letterSpacing: 1, marginTop: space.sm }}>LENGTH</Text>
+              <Text variant="caption" color={colors.bone50} style={{ marginTop: space.sm }}>Length</Text>
               <View style={{ flexDirection: 'row', gap: space.sm }}>
                 {PRACTICE.durations.map((d) => (
                   <Pressable key={d} accessibilityRole="radio" accessibilityState={{ selected: duration === d }} onPress={() => setDuration(d)} style={[styles.chip, duration === d && styles.chipOn]}>
@@ -166,7 +167,7 @@ export default function PracticeScreen() {
     const dCoh = result.after.coherence - result.before.coherence;
     return (
       <Screen scroll>
-        <Text variant="eyebrow" color={colors.bone60}>SESSION COMPLETE</Text>
+        <Text variant="eyebrow" color={colors.bone60}>Session complete</Text>
         <Text variant="title" style={{ marginTop: space.sm }}>{PRACTICE_COPY.done.body}</Text>
         {/* Each card is drawn from the colors its caption names, so the picture and the words always agree. */}
         <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.xl, justifyContent: 'center' }}>
@@ -174,7 +175,7 @@ export default function PracticeScreen() {
           <PolaroidCard width={w} stillUri={scan?.stillUri ?? null} aura={{ kind: 'live', params: result.afterAura, mask, paused: true }} caption="After" subcaption={AURA_COLORS[result.afterAura.primaryColorId].name} showWordmark={false} />
         </View>
         <Card style={{ marginTop: space.xl }}>
-          <Text variant="eyebrow" color={colors.bone60}>WHAT CHANGED</Text>
+          <Text variant="eyebrow" color={colors.bone60}>What changed</Text>
           <MetricRow label="Steady rhythm" value={`${Math.round(result.before.coherence * 100)} → ${Math.round(result.after.coherence * 100)}`} unit="/100" note={dCoh >= 0.05 ? 'Your heart rhythm became more regular with your breath' : dCoh <= -0.05 ? 'Less regular than at the start' : 'About the same'} />
           <MetricRow label="Heartbeat variation" value={`${Math.round(result.before.rmssd)} → ${Math.round(result.after.rmssd)}`} unit="ms" note={dHrv > 3 ? 'Variation rose' : dHrv < -3 ? 'Variation fell' : 'About the same'} />
           <MetricRow label="Heart rate" value={`${Math.round(result.before.bpm)} → ${Math.round(result.after.bpm)}`} unit="bpm" note={dBpm < -2 ? 'Pulse slowed' : dBpm > 2 ? 'Pulse rose' : 'About the same'} />
@@ -235,7 +236,7 @@ export default function PracticeScreen() {
         <View style={styles.liveRow}>
           <View style={styles.liveStat}>
             <Text variant="display" color={colors.stageFg}>{Math.round(live.coherence * 100)}</Text>
-            <Text variant="caption" color={colors.stageFg50}>STEADY RHYTHM</Text>
+            <Text variant="caption" color={colors.stageFg50}>Steady rhythm</Text>
           </View>
           <View style={styles.liveStat}>
             <Text variant="display" color={colors.stageFg}>{live.bpm ? Math.round(live.bpm) : '—'}</Text>

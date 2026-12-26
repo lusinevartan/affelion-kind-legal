@@ -8,7 +8,8 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 const mockRouter = { back: jest.fn(), replace: jest.fn(), push: jest.fn(), canGoBack: jest.fn(() => true) };
-jest.mock('expo-router', () => ({ get router() { return mockRouter; }, useLocalSearchParams: () => ({ from: 'scan_1' }) }));
+let mockParams: Record<string, string> = { from: 'scan_1' };
+jest.mock('expo-router', () => ({ get router() { return mockRouter; }, useLocalSearchParams: () => mockParams, Stack: { Screen: () => null } }));
 jest.mock('../src/services/storage', () => ({ getSetting: jest.fn(), setSetting: jest.fn() }));
 jest.mock('../src/services/links', () => ({ PRIVACY_URL: 'https://example.com/privacy', TERMS_URL: 'https://example.com/terms', openLink: jest.fn() }));
 jest.mock('../src/services/entitlements', () => ({
@@ -21,7 +22,7 @@ const mockActions = { purchase: jest.fn(), restore: jest.fn(async () => ({ isPro
 let mockAppState: Record<string, unknown>;
 jest.mock('../src/features/store/AppStore', () => ({ useAppState: () => mockAppState, useAppActions: () => mockActions }));
 
-import Paywall, { BENEFITS } from '../src/app/paywall';
+import Paywall, { BENEFITS, gateHeadline } from '../src/app/paywall';
 import { openLink } from '../src/services/links';
 
 const NOT_PRO = { isPro: false, plan: null, expiresAt: null, source: 'none' };
@@ -39,6 +40,7 @@ const show = () =>
 beforeEach(() => {
   jest.clearAllMocks();
   mockRouter.canGoBack.mockReturnValue(true);
+  mockParams = { from: 'scan_1' };
   mockAppState = { entitlement: NOT_PRO, prices: storePrices, pricesStatus: 'ready' };
 });
 
@@ -132,5 +134,48 @@ describe('prices that did not load', () => {
     expect(screen.queryByText('$69.99')).toBeNull();
     await fireEvent.press(screen.getByText('Try again'));
     expect(mockActions.refreshPrices).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('first-time paywall after onboarding (pay first)', () => {
+  beforeEach(() => {
+    mockParams = { gate: '1' };
+  });
+
+  it('has no way to close it, and says what the free week costs and how to cancel', async () => {
+    await show();
+    expect(screen.queryByLabelText('Not now, close')).toBeNull();
+    expect(screen.getByText('Start your free\u00A0week.')).toBeTruthy();
+    expect(screen.getByText('Cancel in Settings at least a day before it ends and you pay nothing.')).toBeTruthy();
+    expect(screen.getByText('7 days free, then $69.99 per year.')).toBeTruthy();
+    expect(screen.getByText('Restore Purchases')).toBeTruthy();
+  });
+
+  it('goes Home after a purchase', async () => {
+    mockActions.purchase.mockResolvedValueOnce({ isPro: true, plan: 'annual', expiresAt: null, source: 'store' });
+    await show();
+    await fireEvent.press(screen.getByText('Start my free week'));
+    expect(mockRouter.replace).toHaveBeenCalledWith('/home');
+  });
+
+  it('goes Home after a successful restore', async () => {
+    await show();
+    await fireEvent.press(screen.getByText('Restore Purchases'));
+    expect(mockActions.restore).toHaveBeenCalledTimes(1);
+    expect(mockRouter.replace).toHaveBeenCalledWith('/home');
+  });
+
+  it('without a free trial in the store, promises none', async () => {
+    mockAppState = { entitlement: NOT_PRO, prices: { annual: { price: '$69.99', perMonth: '$5.83', trial: null }, monthly: storePrices.monthly }, pricesStatus: 'ready' };
+    await show();
+    expect(screen.getByText('Find your\u00A0color.')).toBeTruthy();
+    expect(screen.queryByText(/free week/)).toBeNull();
+    expect(screen.queryByText(/you pay nothing/)).toBeNull();
+  });
+
+  it('names other trial lengths plainly', () => {
+    expect(gateHeadline({ count: 1, unit: 'week' })).toBe('Start your free week.');
+    expect(gateHeadline({ count: 3, unit: 'day' })).toBe('Try it free for 3 days.');
+    expect(gateHeadline(null)).toBe('Find your color.');
   });
 });

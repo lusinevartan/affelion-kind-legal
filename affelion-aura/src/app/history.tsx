@@ -69,7 +69,7 @@ export default function History() {
       {practices.length > 0 ? (
         <Card style={{ marginTop: space.xl }}>
           <Text variant="eyebrow" color={colors.bone60}>
-            PRACTICE SESSIONS
+            Practice sessions
           </Text>
           {practices.slice(0, 8).map((p) => (
             <View key={p.id} style={styles.practiceRow} accessible accessibilityLabel={`Practice on ${formatDate(p.createdAt)}, steady rhythm score ${Math.round(p.before.coherence * 100)} to ${Math.round(p.after.coherence * 100)}`}>

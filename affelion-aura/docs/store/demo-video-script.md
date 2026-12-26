@@ -6,7 +6,7 @@ Recording; long-press it and turn **Microphone on** so your voice step is audibl
 
 ## Before you record
 
-- Fresh install from TestFlight (delete and reinstall) so onboarding and the free check-in show.
+- Fresh install from TestFlight (delete and reinstall) so the intro and the paywall show.
 - Use a **sandbox tester** in Settings → App Store → Sandbox Account, so the paywall shows real
   prices without charging you.
 - Do Not Disturb on. Battery above 50%. Brightness up. Sit at a table in a comfortably lit room,

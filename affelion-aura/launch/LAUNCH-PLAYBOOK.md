@@ -81,7 +81,7 @@ Format: **[Owner] Action** → *Done when*. Tick items in `STATUS.md`. "L" = Lus
 **Day 0: Approved**
 - [ ] **[L]** Release the app (manual release) on iPhone. → *Done when* the App Store page loads for a logged-out user.
 - [ ] **[C]** Listing live check: open the public App Store URL and check the name, subtitle, screenshots (magenta, no "test build" text), price list under In-App Purchases ($69.99/yr, $12.99/mo, $199 lifetime), privacy label, age rating, support and privacy URLs (they must load). → *Done when* a checklist with ✅/❌ is in `STATUS.md`; any ❌ goes to "Lusine does".
-- [ ] **[L]** On your own phone, install from the store and do one full real purchase flow: first scan → portrait → paywall appears → "Not now" returns to portrait → start the trial → cancel in Settings → Restore. → *Done when* each step works; screenshot anything broken and give it to Claude.
+- [ ] **[L]** On your own phone, install from the store and do one full real purchase flow: intro → paywall → start the free week → first scan → portrait → cancel in Settings → Restore. → *Done when* each step works; screenshot anything broken and give it to Claude.
 - [ ] **[L]** Submit the Pop and Bible updates with the cross-promo card. → *Done when* both say "Waiting for Review".
 
 **Day 1: Launch posts**
@@ -215,7 +215,7 @@ Format: **[Owner] Action** → *Done when*. Tick items in `STATUS.md`. "L" = Lus
 - Hook: "Monday me vs. Friday me."
 - Shots: split screen, left Monday scan + color, right Friday scan + color.
 - On-screen text: "Monday: [color]." → "Friday: [color]." (If filmed the same day, add "filmed back to back, honest.")
-- Caption: "Is your Friday color different from your Monday color? Your first scan's free, then one free scan a week."
+- Caption: "Is your Friday color different from your Monday color? Start with a free week."
 - Hashtags: set D.
 
 **Reel 7 (Day 7): "Couples compare"** (or best friend)
@@ -427,7 +427,7 @@ Subject: A designer's app that paints your heartbeat (and won't read your future
 > Hi [name],
 > I'm Lusine Vartan, a designer (Creative Director at EY, formerly Head of Design at Dignari) and solo founder of Affelion. My fifth app, **Affelion Halo**, just launched on iPhone.
 > It takes the aura trend and adds receipts: rest a fingertip on the camera, say a sentence, and Halo turns your approximate pulse and voice into one of 20 colors, shown as a moving portrait at your own heart rate. Tap any color and it shows the numbers behind it. Everything is processed on the phone, with no sign-up.
-> Free to try (first scan, then one a week); Pro is $69.99/yr with a 7-day trial.
+> Pro is $69.99/yr with a 7-day free trial, or $12.99/mo.
 > Press kit, screenshots and promo codes: [link]. Happy to answer anything.
 > Lusine · affelion.com · @affelion.app
 

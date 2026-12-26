@@ -35,8 +35,8 @@ WHAT YOU GET
 • Sasha: a friendly guide who explains your portrait using only what was measured.
 • History: see how your colors move over time.
 
-FREE AND PRO
-First scan free, then one free scan a week. Halo Pro unlocks unlimited check-ins and practice, the full breakdown, history, Sasha, and clean exports. Pro is an auto-renewing subscription with a free trial on the annual plan; prices are shown in the app before you subscribe. Cancel anytime in Google Play → Payments & subscriptions at least 24 hours before renewal.
+AFFELION HALO PRO
+Affelion Halo runs on Halo Pro. Start with a 7-day free trial on the yearly plan, or choose monthly. Pro includes unlimited check-ins and practice, the full breakdown, history, Sasha, and clean exports. Pro is an auto-renewing subscription; prices are shown in the app before you subscribe. Cancel anytime in Google Play → Payments & subscriptions at least 24 hours before renewal.
 
 WORKS BEST
 Hold still with your fingertip fully covering the back camera and flash, in a comfortably lit room, with warm hands.
