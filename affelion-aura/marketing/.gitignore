@@ -1,0 +1,8 @@
+# Media never goes in this public repo. See VERSIONS.md.
+*.mp4
+*.mov
+*.zip
+*.jpg
+*.png
+*.pdf
+assets/
