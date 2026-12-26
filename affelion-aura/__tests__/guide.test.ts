@@ -96,3 +96,21 @@ describe('the server owns the prompt', () => {
     }
   });
 });
+
+describe('version 1.0 keeps Sasha on the phone', () => {
+  it('ignores a server address from the build settings', async () => {
+    const { GUIDE_SERVER_ENABLED, askGuide: ask } = jest.requireActual('../src/services/ai/guide') as typeof import('../src/services/ai/guide');
+    expect(GUIDE_SERVER_ENABLED).toBe(false);
+    const before = process.env.EXPO_PUBLIC_GUIDE_ENDPOINT;
+    process.env.EXPO_PUBLIC_GUIDE_ENDPOINT = 'https://example.invalid/guide';
+    const spy = jest.spyOn(globalThis, 'fetch' as never).mockImplementation((() => { throw new Error('no network in 1.0'); }) as never);
+    try {
+      const reply = await ask('What does my color mean?', record, []);
+      expect(reply.length).toBeGreaterThan(0);
+      expect(spy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+      if (before === undefined) delete process.env.EXPO_PUBLIC_GUIDE_ENDPOINT; else process.env.EXPO_PUBLIC_GUIDE_ENDPOINT = before;
+    }
+  });
+});

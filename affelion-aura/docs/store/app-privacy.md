@@ -10,7 +10,7 @@ the 1.0 code does, checked Nov 20, 2026.
 | RevenueCat (`react-native-purchases` 11.0.2) | Yes: purchase records, an anonymous app user ID | Handles subscriptions and restore. No account, no custom user ID, no advertising ID. |
 | Expo and React Native modules (camera, file system, media library, SQLite, haptics, sharing, view shot, image, fonts) | No | Their privacy manifests declare no collected data and no tracking (checked every `PrivacyInfo.xcprivacy` in `node_modules`). |
 | Analytics, crash reporting, ads, attribution | None in the build | Nothing to declare. |
-| Sasha server | Off in 1.0 (`EXPO_PUBLIC_GUIDE_ENDPOINT` is empty in every EAS profile) | Sasha answers on the phone. If the server is ever turned on, revisit this page. |
+| Sasha server | Off in 1.0 (`GUIDE_SERVER_ENABLED = false` in `src/services/ai/guide.ts`, and no `EXPO_PUBLIC_GUIDE_ENDPOINT` in any EAS profile) | Sasha answers on the phone. If the server is ever turned on, revisit this page. |
 
 Camera frames, the photo, the outline, audio and every measurement stay on the phone. They are
 saved in the app's own storage (or thrown away, for frames and audio) and leave the phone only

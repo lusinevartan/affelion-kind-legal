@@ -94,7 +94,7 @@ day.
 - **Android:** Google Play account ($25 once), the same three products in Play Console,
   `EXPO_PUBLIC_RC_ANDROID_KEY`, device testing on two or three Android phones. New personal
   Play accounts must run a closed test with testers before going public, so start that early.
-- **Sasha server:** deploy `server/sasha` (see its README), set `EXPO_PUBLIC_GUIDE_ENDPOINT`.
+- **Sasha server (1.1 or later, not 1.0):** deploy `server/sasha` (see its README), set `GUIDE_SERVER_ENABLED = true` and `EXPO_PUBLIC_GUIDE_ENDPOINT`, and update the review notes and privacy policy first.
   Before turning it on, add an in-app consent step: Apple requires clear permission before
   personal data is sent to a third-party AI service, and scan numbers count. Update the
   privacy page and the App Privacy answers at the same time.

@@ -99,13 +99,20 @@ export interface GuideClientOptions {
   timeoutMs?: number;
 }
 
+/**
+ * Version 1.0 keeps Sasha on the phone: the App Review notes, the privacy policy and the store
+ * copy all say nothing leaves the device. While this is false, no build setting can switch the
+ * server on. Turn it on in a later version, after updating those documents.
+ */
+export const GUIDE_SERVER_ENABLED = false;
+
 export async function askGuide(
   question: string,
   record: ScanRecord,
   history: GuideMessage[],
   opts: GuideClientOptions = {},
 ): Promise<string> {
-  const endpoint = opts.endpoint ?? process.env.EXPO_PUBLIC_GUIDE_ENDPOINT ?? null;
+  const endpoint = opts.endpoint ?? (GUIDE_SERVER_ENABLED ? process.env.EXPO_PUBLIC_GUIDE_ENDPOINT ?? null : null);
   if (!endpoint) return sanitizeGuideReply(localGuideAnswer(question, record));
   const fetchImpl = opts.fetchImpl ?? fetch;
   const controller = new AbortController();
