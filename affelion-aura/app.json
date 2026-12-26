@@ -98,6 +98,12 @@
       ],
       "expo-sharing",
       "expo-status-bar"
-    ]
+    ],
+    "owner": "lusine.vartan",
+    "extra": {
+      "eas": {
+        "projectId": "a341736b-1933-4330-821a-4578faf7d164"
+      }
+    }
   }
 }
