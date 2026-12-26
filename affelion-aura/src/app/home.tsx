@@ -7,7 +7,7 @@ import { Button, Text } from '../ui/components';
 import { colors, space } from '../ui/theme';
 import { useAppState } from '../features/store/AppStore';
 import { AURA_COLORS } from '../core/color/palette';
-import { scanInsight } from '../core/insight/baseline';
+import { baselineProgress, scanInsight } from '../core/insight/baseline';
 import { AuraView } from '../render/fluid/AuraView';
 import { getCachedMask } from '../features/scan/sessionCache';
 import { PREVIEW_PARAMS } from '../features/scan/previewParams';
@@ -31,8 +31,13 @@ export default function Home() {
   const params = latest?.aura ?? PREVIEW_PARAMS;
   const now = useNow();
   const streak = React.useMemo(() => weeklyStreak(scans.map((s) => s.createdAt), now), [scans, now]);
-  const when = latest ? (isToday(latest.createdAt, now) ? "Today's color" : `Latest · ${formatDate(latest.createdAt)}`) : 'Preview';
+  const scannedToday = !!latest && isToday(latest.createdAt, now);
+  const when = latest ? (scannedToday ? "Today's color" : `Latest · ${formatDate(latest.createdAt)}`) : 'Preview';
   const openLatest = () => latest && router.push({ pathname: '/portrait/[id]', params: { id: latest.id } });
+  const progress = baselineProgress(scans.length);
+  // Pro features open the paywall for everyone else; "Not now" comes back here.
+  const proOr = (go: () => void) => (entitlement.isPro ? go() : router.push('/paywall'));
+  const scanLabel = !canScan ? 'See plans' : !latest ? 'Begin scan' : scannedToday ? 'New scan' : 'Check in today';
 
   return (
     <View style={styles.root}>
@@ -79,9 +84,12 @@ export default function Home() {
               {Math.round(latest.heart.bpm)} bpm · variation {Math.round(latest.heart.rmssd)} ms
               {latest.voice && latest.voice.quality > 0.2 ? ` · voice ${Math.round(latest.voice.variance * 100)}%` : ''}
             </Text>
-            {insight?.baseline ? (
-              <Text variant="bodySmall" color={colors.fg70} style={{ marginTop: space.md }}>
-                {insight.sentence}
+            <Text variant="bodySmall" color={colors.fg70} style={{ marginTop: space.md }}>
+              {insight?.baseline ? insight.sentence : progress.line}
+            </Text>
+            {canScan && !scannedToday ? (
+              <Text variant="bodySmall" color={colors.fg70} style={{ marginTop: space.sm }}>
+                No check-in yet today. It takes about a minute.
               </Text>
             ) : null}
           </View>
@@ -97,16 +105,25 @@ export default function Home() {
         )}
 
         <View style={styles.actions}>
-          <Button label={canScan ? (latest ? 'New scan' : 'Begin scan') : 'See plans'} onPress={() => router.push(canScan ? '/scan' : '/paywall')} block />
+          <Button label={scanLabel} onPress={() => router.push(canScan ? '/scan' : '/paywall')} block />
           <View style={styles.links}>
             {latest ? (
-              <Button label={practices.length || !FREE_SCANS_ENABLED ? 'Practice' : 'First practice, free'} variant="ghost" onPress={() => router.push({ pathname: '/practice', params: { scanId: latest.id } })} />
+              <Button
+                label={FREE_SCANS_ENABLED && !practices.length && !entitlement.isPro ? 'First practice, free' : 'Practice'}
+                variant="ghost"
+                onPress={() => {
+                  const go = () => router.push({ pathname: '/practice', params: { scanId: latest.id } });
+                  // With the old free plan on, practice decides for itself (one free session).
+                  if (FREE_SCANS_ENABLED) go();
+                  else proOr(go);
+                }}
+              />
             ) : null}
-            {scans.length > 0 ? <Button label="History" variant="ghost" onPress={() => router.push('/history')} /> : null}
+            {scans.length > 0 ? <Button label="History" variant="ghost" onPress={() => proOr(() => router.push('/history'))} /> : null}
             {!latest ? <Button label="How it works" variant="ghost" onPress={() => router.push('/how')} /> : null}
           </View>
           <Text variant="caption" color={colors.fg60}>
-            {entitlement.isPro ? 'Pro · unlimited' : FREE_SCANS_ENABLED ? freeScanStatus(nextFreeScanAt, now) : 'Pro is needed for new scans'} · Not a medical device
+            {entitlement.isPro ? 'Pro · unlimited' : FREE_SCANS_ENABLED ? freeScanStatus(nextFreeScanAt, now) : canScan ? 'Your first scan is free' : 'Pro is needed for new scans'} · Not a medical device
           </Text>
         </View>
       </View>

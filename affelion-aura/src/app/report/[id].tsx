@@ -180,7 +180,7 @@ export default function ReportScreen() {
         <Button label="Ask Sasha" onPress={() => router.push({ pathname: '/guide/[id]', params: { id: record.id } })} block />
         <View style={{ flexDirection: 'row', gap: space.md }}>
           <Button label="Save clean export" variant="secondary" onPress={() => void exportHiRes('save')} loading={busy === 'save'} style={{ flex: 1 }} />
-          <Button label="Share" variant="secondary" onPress={() => void exportHiRes('share')} loading={busy === 'share'} style={{ flex: 1 }} />
+          <Button label="Share my color" variant="secondary" onPress={() => void exportHiRes('story')} loading={busy === 'story'} style={{ flex: 1 }} />
         </View>
       </View>
       {exportCard}

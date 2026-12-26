@@ -23,7 +23,9 @@ export function toEntitlement(info: CustomerInfo): Entitlement {
   if (!ent) return NO_ENTITLEMENT;
   const plan = PLANS.find((p) => ent.productIdentifier.startsWith(p.productId))?.id ?? null;
   const expiresAt = ent.expirationDate ? Date.parse(ent.expirationDate) : null;
-  return { isPro: true, plan, expiresAt: expiresAt !== null && Number.isFinite(expiresAt) ? expiresAt : null, source: 'store' };
+  const e: Entitlement = { isPro: true, plan, expiresAt: expiresAt !== null && Number.isFinite(expiresAt) ? expiresAt : null, source: 'store' };
+  if (ent.periodType === 'TRIAL') e.trial = true;
+  return e;
 }
 
 export class RevenueCatPurchaseProvider implements PurchaseProvider {

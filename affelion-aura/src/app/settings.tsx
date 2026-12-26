@@ -2,7 +2,7 @@ import * as React from 'react';
 import { debugPanelEnabled } from '../features/debug/debugFlag';
 import { DISCLAIMER } from '../core/disclaimer';
 import { formatDate } from '../ui/format';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button, Card, Screen, Text } from '../ui/components';
 import { colors, space } from '../ui/theme';
@@ -11,9 +11,32 @@ import { PLANS, freeScanStatus } from '../services/entitlements';
 import { FREE_SCANS_ENABLED } from '../services/freeTier';
 import { useNow } from '../ui/useNow';
 import { PRIVACY_URL, SUPPORT_URL, TERMS_URL, openLink } from '../services/links';
+import { getSetting, setSetting } from '../services/storage';
+import { DAILY_REMINDER_HOUR, setDailyReminder } from '../services/reminders';
+
+const DAILY_REMINDER_KEY = 'reminder.daily';
 
 export default function Settings() {
-  const { entitlement, nextFreeScanAt } = useAppState();
+  const { entitlement, nextFreeScanAt, canScan } = useAppState();
+  // The daily reminder is off until the person turns it on here.
+  const [daily, setDaily] = React.useState(false);
+  React.useEffect(() => {
+    getSetting(DAILY_REMINDER_KEY)
+      .then((v) => setDaily(v === '1'))
+      .catch(() => {});
+  }, []);
+  const toggleDaily = async (on: boolean) => {
+    setDaily(on);
+    const result = await setDailyReminder(on);
+    setDaily(result);
+    await setSetting(DAILY_REMINDER_KEY, result ? '1' : '0').catch(() => {});
+    if (on && !result) {
+      Alert.alert('Notifications are off', 'To get a daily reminder, allow notifications for Affelion Halo in your iPhone Settings.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Open Settings', onPress: () => void Linking.openSettings() },
+      ]);
+    }
+  };
   const now = useNow();
   const { manageSubscriptions, restore, deleteAllData } = useAppActions();
   const plan = PLANS.find((p) => p.id === entitlement.plan);
@@ -53,7 +76,9 @@ export default function Settings() {
               : 'Lifetime access. Nothing renews.'
             : FREE_SCANS_ENABLED
               ? `${freeScanStatus(nextFreeScanAt, now)}. First scan free, then one free scan a week. Pro is unlimited.`
-              : 'Start Pro to scan, practice and see the full breakdown. Yearly starts with a free week.'}
+              : canScan
+                ? 'Your first scan is free. Pro adds the full breakdown, history, practice, Sasha, saving and sharing, and every scan after that. Yearly starts with a free week.'
+                : 'Start Pro to scan, practice and see the full breakdown. Yearly starts with a free week.'}
         </Text>
         <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.lg }}>
           {entitlement.isPro ? (
@@ -69,6 +94,26 @@ export default function Settings() {
                 .then((e) => Alert.alert(e.isPro ? 'Restored' : 'Nothing to restore', e.isPro ? 'Pro is active.' : 'No previous purchase was found for this Apple ID.'))
                 .catch(() => Alert.alert('Could not restore', 'Check your connection and try again.'))
             }
+          />
+        </View>
+      </Card>
+
+      <Card style={{ marginTop: space.lg }}>
+        <Text variant="eyebrow" color={colors.bone60}>
+          Reminders
+        </Text>
+        <View style={styles.toggleRow}>
+          <View style={{ flex: 1 }}>
+            <Text variant="heading">Daily check-in reminder</Text>
+            <Text variant="bodySmall" color={colors.bone70} style={{ marginTop: 4 }}>
+              One quiet note each day at {DAILY_REMINDER_HOUR} AM. Off unless you turn it on.
+            </Text>
+          </View>
+          <Switch
+            value={daily}
+            onValueChange={(on) => void toggleDaily(on)}
+            accessibilityLabel="Daily check-in reminder"
+            trackColor={{ false: colors.hairlineStrong, true: colors.fg }}
           />
         </View>
       </Card>
@@ -109,4 +154,5 @@ export default function Settings() {
 
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginTop: space.sm },
 });

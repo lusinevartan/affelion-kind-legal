@@ -4,13 +4,20 @@
  * store build never shows prices the store did not send.
  */
 import * as React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 const mockRouter = { back: jest.fn(), replace: jest.fn(), push: jest.fn(), canGoBack: jest.fn(() => true) };
 let mockParams: Record<string, string> = { from: 'scan_1' };
 jest.mock('expo-router', () => ({ get router() { return mockRouter; }, useLocalSearchParams: () => mockParams, Stack: { Screen: () => null } }));
 jest.mock('../src/services/storage', () => ({ getSetting: jest.fn(), setSetting: jest.fn() }));
+const mockReminders = { notificationsAllowed: jest.fn(async () => false), askForNotifications: jest.fn(async () => true), syncTrialReminder: jest.fn(async (_e: never) => {}) };
+jest.mock('../src/services/reminders', () => ({
+  notificationsAllowed: () => mockReminders.notificationsAllowed(),
+  askForNotifications: () => mockReminders.askForNotifications(),
+  syncTrialReminder: (e: unknown) => mockReminders.syncTrialReminder(e as never),
+}));
 jest.mock('../src/services/links', () => ({ PRIVACY_URL: 'https://example.com/privacy', TERMS_URL: 'https://example.com/terms', openLink: jest.fn() }));
 jest.mock('../src/services/entitlements', () => ({
   ...jest.requireActual('../src/services/entitlements'),
@@ -22,7 +29,7 @@ const mockActions = { purchase: jest.fn(), restore: jest.fn(async () => ({ isPro
 let mockAppState: Record<string, unknown>;
 jest.mock('../src/features/store/AppStore', () => ({ useAppState: () => mockAppState, useAppActions: () => mockActions }));
 
-import Paywall, { BENEFITS, gateHeadline } from '../src/app/paywall';
+import Paywall, { BENEFITS, TRIAL_TIMELINE, gateHeadline } from '../src/app/paywall';
 import { openLink } from '../src/services/links';
 
 const NOT_PRO = { isPro: false, plan: null, expiresAt: null, source: 'none' };
@@ -137,7 +144,68 @@ describe('prices that did not load', () => {
   });
 });
 
-describe('first-time paywall after onboarding (pay first)', () => {
+describe('the free week', () => {
+  it('after the first portrait, leads with the free week and can be closed', async () => {
+    await show();
+    expect(screen.getByText('Start your free\u00A0week.')).toBeTruthy();
+    expect(screen.getByLabelText('Not now, close')).toBeTruthy();
+  });
+
+  it('shows the day-by-day timeline for the yearly plan', async () => {
+    await show();
+    expect(TRIAL_TIMELINE.map((s) => `${s.when}: ${s.what}`)).toEqual(['Today: Start your free week', 'Day 5: Reminder', 'Day 7: Yearly plan begins unless you cancel']);
+    for (const step of TRIAL_TIMELINE) {
+      expect(screen.getByText(step.when)).toBeTruthy();
+      expect(screen.getByText(step.what)).toBeTruthy();
+    }
+    // The prices, renewal terms and links stay.
+    expect(screen.getByText('$69.99')).toBeTruthy();
+    expect(screen.getByText(/Renews automatically/)).toBeTruthy();
+    expect(screen.getByText('Restore Purchases')).toBeTruthy();
+    expect(screen.getByText('Terms of Use')).toBeTruthy();
+    expect(screen.getByText('Privacy Policy')).toBeTruthy();
+  });
+
+  it('hides the timeline when monthly is chosen, since monthly has no trial', async () => {
+    await show();
+    await fireEvent.press(screen.getByLabelText(/^Monthly/));
+    expect(screen.queryByText('Day 5')).toBeNull();
+  });
+
+  it('hides the timeline when the store offers no free week', async () => {
+    mockAppState = { entitlement: NOT_PRO, prices: { annual: { price: '$69.99', perMonth: '$5.83', trial: null }, monthly: storePrices.monthly }, pricesStatus: 'ready' };
+    await show();
+    expect(screen.queryByText('Day 5')).toBeNull();
+  });
+
+  it('after a trial starts, offers the day-5 reminder before any system prompt', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const trialEnt = { isPro: true, plan: 'annual', expiresAt: Date.now() + 7 * 86_400_000, source: 'store', trial: true };
+    mockActions.purchase.mockResolvedValueOnce(trialEnt);
+    await show();
+    await fireEvent.press(screen.getByText('Start my free week'));
+    await act(async () => {});
+    expect(mockReminders.askForNotifications).not.toHaveBeenCalled();
+    const [title, , buttons] = alert.mock.calls.find(([t]) => t === 'Want a reminder?')!;
+    expect(title).toBe('Want a reminder?');
+    await act(async () => (buttons as { text: string; onPress?: () => void }[]).find((b) => b.text === 'Remind me')!.onPress!());
+    expect(mockReminders.askForNotifications).toHaveBeenCalledTimes(1);
+    expect(mockReminders.syncTrialReminder).toHaveBeenCalledWith(trialEnt);
+    alert.mockRestore();
+  });
+
+  it('does not ask about reminders after a purchase without a trial', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockActions.purchase.mockResolvedValueOnce({ isPro: true, plan: 'monthly', expiresAt: null, source: 'store' });
+    await show();
+    await fireEvent.press(screen.getByText('Start my free week'));
+    await act(async () => {});
+    expect(alert.mock.calls.some(([t]) => t === 'Want a reminder?')).toBe(false);
+    alert.mockRestore();
+  });
+});
+
+describe('paywall with no way out (first scan used, no portraits, no Pro)', () => {
   beforeEach(() => {
     mockParams = { gate: '1' };
   });
@@ -146,7 +214,7 @@ describe('first-time paywall after onboarding (pay first)', () => {
     await show();
     expect(screen.queryByLabelText('Not now, close')).toBeNull();
     expect(screen.getByText('Start your free\u00A0week.')).toBeTruthy();
-    expect(screen.getByText('Cancel in Settings at least a day before it ends and you pay nothing.')).toBeTruthy();
+    expect(screen.getByText('Cancel in Settings at least a day before and you pay nothing.')).toBeTruthy();
     expect(screen.getByText('7 days free, then $69.99 per year.')).toBeTruthy();
     expect(screen.getByText('Restore Purchases')).toBeTruthy();
   });

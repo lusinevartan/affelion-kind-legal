@@ -5,17 +5,18 @@
 import * as React from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { act, render } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 const mockRouter = { back: jest.fn(), replace: jest.fn(), push: jest.fn(), canGoBack: jest.fn(() => true) };
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({ get router() { return mockRouter; }, useLocalSearchParams: () => mockParams }));
-jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(async () => {}), ImpactFeedbackStyle: { Light: 'light' } }));
+jest.mock('expo-haptics', () => ({ impactAsync: jest.fn(async () => {}), selectionAsync: jest.fn(async () => {}), ImpactFeedbackStyle: { Light: 'light' } }));
 jest.mock('../src/services/storage', () => ({ getSetting: jest.fn(), setSetting: jest.fn() }));
 jest.mock('../src/render/fluid/AuraView', () => ({ AuraView: () => null }));
 jest.mock('../src/features/scan/sessionCache', () => ({ getCachedMask: () => null }));
-jest.mock('../src/features/portrait/usePolaroidExport', () => ({ usePolaroidExport: () => ({ auraRef: { current: null }, busy: null, run: jest.fn(), exportCard: null }) }));
+const mockRun = jest.fn();
+jest.mock('../src/features/portrait/usePolaroidExport', () => ({ usePolaroidExport: () => ({ auraRef: { current: null }, busy: null, run: (k: string) => mockRun(k), exportCard: null }) }));
 let mockAppState: Record<string, unknown> = {};
 jest.mock('../src/features/store/AppStore', () => ({ useAppState: () => mockAppState, useAppActions: () => ({ refreshScans: jest.fn() }) }));
 
@@ -76,5 +77,26 @@ describe('when the paywall appears', () => {
     expect(scanScreen).not.toMatch(/paywall/);
     // The scan hands over to the portrait only, once the reading is saved.
     expect(scanScreen).toMatch(/recordScan\(record\)\s*\.then\(\(\) => router\.replace\(\{ pathname: '\/portrait\/\[id\]'/);
+  });
+
+  it('the free first portrait keeps saving, sharing and the full breakdown behind Pro', async () => {
+    mockParams = { id: 's1' };
+    mockAppState = { scans: [scan('s1')], entitlement: FREE };
+    await show();
+    for (const label of ['Save', 'Share my color', 'See the full breakdown']) {
+      jest.clearAllMocks();
+      await fireEvent.press(screen.getByText(label));
+      expect(mockRouter.push).toHaveBeenCalledWith({ pathname: '/paywall', params: { from: 's1' } });
+      expect(mockRun).not.toHaveBeenCalled();
+    }
+  });
+
+  it('Pro saves and shares from the portrait', async () => {
+    mockParams = { id: 's1' };
+    mockAppState = { scans: [scan('s1')], entitlement: PRO };
+    await show();
+    await fireEvent.press(screen.getByText('Share my color'));
+    expect(mockRun).toHaveBeenCalledWith('story');
+    expect(paywallOpened()).toBe(false);
   });
 });

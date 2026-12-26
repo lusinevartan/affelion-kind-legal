@@ -3,11 +3,12 @@ import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { Button, Rule, Screen, Text } from '../ui/components';
 import { colors, space } from '../ui/theme';
-import { PLANS, purchasesAreSimulated, purchasesAvailable, type PlanId } from '../services/entitlements';
+import { PLANS, purchasesAreSimulated, purchasesAvailable, type Entitlement, type PlanId } from '../services/entitlements';
 import { useAppActions, useAppState } from '../features/store/AppStore';
 import { PRIVACY_URL, TERMS_URL, openLink } from '../services/links';
 import { noWidow } from '../ui/format';
 import { trialButton, trialLength, trialTerms, type Trial } from '../services/trial';
+import { askForNotifications, notificationsAllowed, syncTrialReminder } from '../services/reminders';
 
 /** What Pro adds, in plain words. Four lines, no more. */
 export const BENEFITS = [
@@ -17,11 +18,44 @@ export const BENEFITS = [
   'Sasha, your guide, plus clean exports',
 ];
 
-/** The first-time headline: the free trial when the store offers one, in plain words. */
+/** A trial of exactly one week, the only length the day-by-day timeline describes. */
+export function isFreeWeek(trial: Trial | null): boolean {
+  return !!trial && ((trial.unit === 'day' && trial.count === 7) || (trial.unit === 'week' && trial.count === 1));
+}
+
+/** The headline: the free trial when the store offers one, in plain words. */
 export function gateHeadline(trial: Trial | null): string {
   if (!trial) return 'Find your color.';
-  if ((trial.unit === 'day' && trial.count === 7) || (trial.unit === 'week' && trial.count === 1)) return 'Start your free week.';
+  if (isFreeWeek(trial)) return 'Start your free week.';
   return `Try it free for ${trialLength(trial)}.`;
+}
+
+/** What happens during the free week, day by day. Shown only when the yearly plan offers one. */
+export const TRIAL_TIMELINE = [
+  { when: 'Today', what: 'Start your free week', detail: 'Everything in Pro, right away.' },
+  { when: 'Day 5', what: 'Reminder', detail: 'A note two days before the week ends, if you allow notifications.' },
+  { when: 'Day 7', what: 'Yearly plan begins unless you cancel', detail: 'Cancel in Settings at least a day before and you pay nothing.' },
+] as const;
+
+/**
+ * After a free trial starts: offer the day-5 reminder in a plain sentence first, and show the
+ * system prompt only if the person says yes. A "no" anywhere is respected without a word.
+ */
+async function offerTrialReminder(e: Entitlement) {
+  if (!e.trial) return;
+  if (await notificationsAllowed()) {
+    await syncTrialReminder(e);
+    return;
+  }
+  Alert.alert('Want a reminder?', 'We can send one note on day 5, two days before your free week ends, so you can decide in time.', [
+    { text: 'No thanks', style: 'cancel' },
+    {
+      text: 'Remind me',
+      onPress: () => {
+        void askForNotifications().then((ok) => (ok ? syncTrialReminder(e) : undefined));
+      },
+    },
+  ]);
 }
 
 /** Closing always goes back to where the person was: the portrait, when it opened from one. */
@@ -35,8 +69,9 @@ function close(from: string | undefined) {
  * The paywall, set like a price list on the table: no countdowns, no badges shouting, the
  * annual plan marked best value in words, cancel and restore in plain sight. Annual and
  * monthly are listed; the one-time purchase sits behind a quiet link so the choice stays
- * simple. Opened with `gate`, it is the first-time paywall after onboarding: Affelion Halo is
- * pay first, so it has no close button and cannot be swiped away. Restore stays in reach.
+ * simple. Usually it first opens two seconds after a new person's free first portrait, with
+ * "Not now". Opened with `gate` (the first scan is used, no portraits are kept and there is no
+ * Pro), it has no close button and cannot be swiped away. Restore stays in reach.
  */
 /** The renewal sentence Apple and Google ask for, in plain words, at a readable size. */
 export function renewalTerms(plan: PlanId, trial: boolean): string {
@@ -66,7 +101,9 @@ export default function Paywall() {
   // A free trial appears only when the store offers one on the chosen plan to this person.
   const trial = prices[plan]?.trial ?? null;
   // The headline follows the yearly plan's offer, so it does not change as the person taps plans.
-  const headline = gate ? gateHeadline(prices.annual?.trial ?? null) : 'Keep your Halo.';
+  const annualTrial = prices.annual?.trial ?? null;
+  const headline = gateHeadline(annualTrial);
+  const showTimeline = pricesReady && plan === 'annual' && isFreeWeek(annualTrial);
   // After paying or restoring, a first-time person goes Home, where one tap starts the scan.
   const done = () => {
     if (gate) router.replace('/home');
@@ -78,7 +115,10 @@ export default function Paywall() {
     try {
       setBusy(true);
       const e = await purchase(plan);
-      if (e.isPro) done();
+      if (e.isPro) {
+        done();
+        void offerTrialReminder(e);
+      }
     } catch (err) {
       Alert.alert('Purchase did not complete', err instanceof Error ? err.message : 'Please try again.');
     } finally {
@@ -108,11 +148,6 @@ export default function Paywall() {
       <Text variant="display" accessibilityRole="header" style={{ marginTop: space.xxxl }}>
         {noWidow(headline)}
       </Text>
-      {gate && prices.annual?.trial ? (
-        <Text variant="bodySmall" color={colors.bone70} style={{ marginTop: space.md, maxWidth: 340 }}>
-          Cancel in Settings at least a day before it ends and you pay nothing.
-        </Text>
-      ) : null}
       <View style={{ marginTop: space.lg, gap: space.sm, maxWidth: 340 }}>
         {BENEFITS.map((b) => (
           <View key={b} style={styles.benefit}>
@@ -189,6 +224,26 @@ export default function Paywall() {
       </View>
       )}
 
+      {showTimeline ? (
+        <View style={styles.timeline} accessibilityLabel="How the free week works">
+          {TRIAL_TIMELINE.map((step) => (
+            <View key={step.when} style={styles.step}>
+              <Text variant="mono" color={colors.bone50} style={styles.stepWhen}>
+                {step.when}
+              </Text>
+              <View style={{ flex: 1 }}>
+                <Text variant="bodySmall" color={colors.bone}>
+                  {step.what}
+                </Text>
+                <Text variant="caption" color={colors.bone50} style={{ marginTop: 2 }}>
+                  {noWidow(step.detail)}
+                </Text>
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
       {pricesReady && !showOnce ? (
         <Button label="Prefer to pay once?" variant="ghost" onPress={() => setShowOnce(true)} style={{ alignSelf: 'flex-start', marginTop: space.sm }} />
       ) : null}
@@ -236,4 +291,7 @@ const styles = StyleSheet.create({
   plan: { flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.lg, minHeight: 72 },
   benefit: { flexDirection: 'row', gap: space.sm, alignItems: 'flex-start' },
   planLeft: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, flex: 1 },
+  timeline: { marginTop: space.lg, gap: space.md },
+  step: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
+  stepWhen: { width: 52 },
 });

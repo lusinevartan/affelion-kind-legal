@@ -1,10 +1,10 @@
 /**
- * Pro gating (launch/STATUS.md, M3): what the free plan and Pro may do, how a store answer
+ * Pro gating (launch/STATUS.md, M3): what the first free scan and Pro may do, how a store answer
  * becomes Pro or not, and that a store build never shows made-up prices.
  */
 jest.mock('../src/services/storage', () => ({ getSetting: jest.fn(), setSetting: jest.fn() }));
 jest.mock('react-native-purchases', () => ({ __esModule: true, default: {}, INTRO_ELIGIBILITY_STATUS: {}, LOG_LEVEL: {}, PURCHASES_ERROR_CODE: {} }));
-import { FREE_SCANS_ENABLED, accessFor, accessFor as accessForPlan } from '../src/services/freeTier';
+import { FIRST_SCAN_FREE, FREE_SCANS_ENABLED, accessFor, accessFor as accessForPlan } from '../src/services/freeTier';
 import { pricesStatusFor } from '../src/services/entitlements';
 import { toEntitlement } from '../src/services/purchases/revenueCat';
 
@@ -21,9 +21,20 @@ describe('access rules', () => {
     expect(a.canPractice).toBe(true);
   });
 
-  it('pay first: without Pro nothing is free, not even the first scan', () => {
+  it('without Pro, one first scan is allowed and nothing else', () => {
+    expect(FIRST_SCAN_FREE).toBe(true);
     expect(FREE_SCANS_ENABLED).toBe(false);
-    expect(accessFor({ isPro: false, lastFreeScanAt: null, freePracticeUsed: false }, NOW)).toMatchObject({ canScan: false, canPractice: false, freeScansLeft: 0, nextFreeScanAt: null });
+    expect(accessFor({ isPro: false, lastFreeScanAt: null, freePracticeUsed: false }, NOW)).toMatchObject({ canScan: true, canPractice: false, freeScansLeft: 1, nextFreeScanAt: null });
+  });
+
+  it('once the first scan is used, scanning needs Pro, and it never comes back on its own', () => {
+    for (const ago of [DAY, 7 * DAY, 30 * DAY, 365 * DAY]) {
+      expect(accessFor({ isPro: false, lastFreeScanAt: NOW - ago, freePracticeUsed: false }, NOW)).toMatchObject({ canScan: false, canPractice: false, freeScansLeft: 0, nextFreeScanAt: null });
+    }
+  });
+
+  it('with the first free scan switched off, nothing is free', () => {
+    expect(accessForPlan({ isPro: false, lastFreeScanAt: null, freePracticeUsed: false }, NOW, false, false)).toMatchObject({ canScan: false, canPractice: false, freeScansLeft: 0 });
   });
 
   it('with free scans switched back on, the free plan gets one scan a week and one practice', () => {

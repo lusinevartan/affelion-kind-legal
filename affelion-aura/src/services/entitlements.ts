@@ -9,7 +9,7 @@ export { FREE_SCAN_INTERVAL_MS, accessFor, freeScanStatus, freeScansRemaining, n
  * Prices sit level with the leading meditation apps (about $13 a month, $70 a year). They are
  * the figures shown when no store is connected; the stores' own prices replace them otherwise.
  *
- * Free tier: the first scan is free, then one free scan a week, each with the basic portrait.
+ * Free tier: the first scan is free (FIRST_SCAN_FREE in freeTier.ts); everything after it is Pro.
  * Pro: unlimited scans, full report, history and trends, the AI guide, premium styles and clean
  * exports.
  *
@@ -74,6 +74,8 @@ export interface Entitlement {
   /** Unix ms when a subscription period ends, if known. */
   expiresAt: number | null;
   source: 'dev' | 'store' | 'none';
+  /** True while the store reports a free trial period; `expiresAt` is then the trial's end. */
+  trial?: boolean;
 }
 
 export const NO_ENTITLEMENT: Entitlement = { isPro: false, plan: null, expiresAt: null, source: 'none' };

@@ -12,7 +12,7 @@ import { useScanSession } from '../features/scan/useScanSession';
 import { Waveform } from '../features/scan/Waveform';
 import { cacheMask } from '../features/scan/sessionCache';
 import { GUIDANCE_COPY, SCAN_TIMING } from '../core/scan/scanMachine';
-import { useAppActions } from '../features/store/AppStore';
+import { useAppActions, useAppState } from '../features/store/AppStore';
 import { AuraView } from '../render/fluid/AuraView';
 import { PREVIEW_PARAMS } from '../features/scan/previewParams';
 
@@ -23,6 +23,7 @@ import { PREVIEW_PARAMS } from '../features/scan/previewParams';
 export default function ScanScreen() {
   const session = useScanSession();
   const { recordScan } = useAppActions();
+  const { canScan } = useAppState();
   const insets = useSafeAreaInsets();
   const silhouetteRef = React.useRef<AffelionSilhouetteViewRef>(null);
   const [permission, setPermission] = React.useState<'pending' | 'granted' | 'denied'>('pending');
@@ -38,8 +39,17 @@ export default function ScanScreen() {
     return () => registerStillCapture(null);
   }, [registerStillCapture]);
 
-  // Ask for both permissions up front with the reasons already explained in onboarding.
+  // The scan opens straight from onboarding, so there may be nothing to go back to.
+  const leave = () => (router.canGoBack() ? router.back() : router.replace('/home'));
+
+  // Ask for both permissions up front with the reasons already explained in onboarding. A person
+  // who may not scan (the first scan is used and there is no Pro) is sent Home, where "See plans"
+  // waits. This screen never offers plans itself, so an offer can never cover a reading.
   React.useEffect(() => {
+    if (!canScan) {
+      router.replace('/home');
+      return;
+    }
     let canceled = false;
     (async () => {
       const cam = await Camera.requestCameraPermissionsAsync();
@@ -98,7 +108,7 @@ export default function ScanScreen() {
         style: 'destructive',
         onPress: () => {
           session.cancel();
-          router.back();
+          leave();
         },
       },
     ]);
@@ -112,7 +122,7 @@ export default function ScanScreen() {
           The scan uses the front camera for your outline and the back camera with the flash for your pulse. Camera frames stay on your phone. Allow camera access in Settings, then try again.
         </Text>
         <Button label="Open Settings" onPress={() => void Linking.openSettings()} block style={{ marginTop: space.xl }} />
-        <Button label="Back" variant="secondary" onPress={() => router.back()} block style={{ marginTop: space.md }} />
+        <Button label="Back" variant="secondary" onPress={leave} block style={{ marginTop: space.md }} />
       </Screen>
     );
   }
@@ -130,6 +140,7 @@ export default function ScanScreen() {
             maskFps={15}
             onMask={session.silhouette.onMask}
             onFace={session.silhouette.onFace}
+            onStatus={session.silhouette.onStatus}
             style={StyleSheet.absoluteFill}
           />
         ) : null}
@@ -216,6 +227,18 @@ export default function ScanScreen() {
           <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.lg }}>
             <Button label="Try again" onPaper={false} onPress={session.retry} style={{ flex: 1 }} />
             {state.guidance === 'failedVoice' ? <Button label="Skip voice" variant="secondary" onPaper={false} onPress={session.skipVoice} style={{ flex: 1 }} /> : null}
+            {state.guidance === 'failedFace' || state.guidance === 'failedCamera' ? (
+              <Button
+                label="Stop"
+                variant="secondary"
+                onPaper={false}
+                onPress={() => {
+                  session.cancel();
+                  leave();
+                }}
+                style={{ flex: 1 }}
+              />
+            ) : null}
           </View>
         ) : null}
         {state.phase === 'voice' ? (

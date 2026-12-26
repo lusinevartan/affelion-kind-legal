@@ -56,7 +56,7 @@ Our public privacy and support pages are hosted on Replit. Replit may process vi
 ## Deleting your information
 
 Settings → **Delete all data** removes every check-in, photo, portrait, practice session and setting
-from the app. Deleting the app removes them too. Your Pro status and your free-scan week are kept
+from the app. Deleting the app removes them too. Your Pro status is kept
 by the App Store or Google Play and RevenueCat, so deleting data does not cancel a subscription.
 To cancel, use your Apple ID or Google Play subscription settings.
 

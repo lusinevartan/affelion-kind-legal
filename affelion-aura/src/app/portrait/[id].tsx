@@ -18,10 +18,10 @@ import { formatDate } from '../../ui/format';
 /**
  * The portrait. A black stage edge to edge with the developed picture, then a gray sheet that
  * names the color in one large word, gives the three readings and one action. Two numbered
- * markers on the stage open knowledge-base explanations. The paywall is only offered from
- * here, after the portrait exists:
- * once on its own, two seconds after a free person's very first portrait, and after that only
- * when they ask for more.
+ * markers on the stage open knowledge-base explanations. A new person's first scan is free,
+ * so this is where Pro is first offered: once on its own, two seconds after that first portrait
+ * appears, and after that whenever they reach for something Pro (the full breakdown, saving or
+ * sharing). "Not now" always comes back here.
  */
 export default function PortraitScreen() {
   const { id, fresh } = useLocalSearchParams<{ id: string; fresh?: string }>();
@@ -32,6 +32,8 @@ export default function PortraitScreen() {
   const plateNo = record ? String(scans.length - scans.indexOf(record)).padStart(3, '0') : '000';
   const mask = React.useMemo(() => (id ? getCachedMask(id) : null), [id]);
   const [region, setRegion] = React.useState<AuraRegion | null>(null);
+  // Pro keeps the sharper export and a clean save to Photos. The story card always carries the
+  // app name (StoryCard), whoever shares it.
   const exportOpts = React.useMemo(() => ({ clean: entitlement.isPro, exportWidth: entitlement.isPro ? 720 : 480, onSaved: refreshScans }), [entitlement.isPro, refreshScans]);
   const { auraRef, busy, run: exportPortrait, exportCard } = usePolaroidExport(record, exportOpts);
 
@@ -73,10 +75,13 @@ export default function PortraitScreen() {
 
   const { heart, voice, aura } = record;
   const regions = aura.regions.slice(0, 2);
+  const offerPro = () => router.push({ pathname: '/paywall', params: { from: record.id } });
   const openFull = () => {
     if (entitlement.isPro) router.push({ pathname: '/report/[id]', params: { id: record.id } });
-    else router.push({ pathname: '/paywall', params: { from: record.id } });
+    else offerPro();
   };
+  // Saving and sharing are Pro.
+  const exportOr = (kind: 'save' | 'story') => (entitlement.isPro ? void exportPortrait(kind) : offerPro());
 
   return (
     <View style={styles.root}>
@@ -147,8 +152,8 @@ export default function PortraitScreen() {
         <View style={{ marginTop: space.xl, gap: space.md }}>
           <Button label={entitlement.isPro ? 'Full breakdown' : 'See the full breakdown'} onPress={openFull} block />
           <View style={styles.links}>
-            <Button label="Save" variant="ghost" onPaper onPress={() => void exportPortrait('save')} loading={busy === 'save'} />
-            <Button label="Share my color" variant="ghost" onPaper onPress={() => void exportPortrait('story')} loading={busy === 'story'} />
+            <Button label="Save" variant="ghost" onPaper onPress={() => exportOr('save')} loading={busy === 'save'} />
+            <Button label="Share my color" variant="ghost" onPaper onPress={() => exportOr('story')} loading={busy === 'story'} />
           </View>
           <Text variant="caption" color={colors.inkText50}>
             {DISCLAIMER} {PULSE_NOTE}

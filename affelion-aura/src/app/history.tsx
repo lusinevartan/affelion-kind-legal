@@ -9,9 +9,12 @@ import { useAppState } from '../features/store/AppStore';
 import { AURA_COLORS } from '../core/color/palette';
 import { Sparkline } from '../features/history/Sparkline';
 
-/** History and trends. Pro feature; free users see their scans but the trend view asks to upgrade. */
+/** History and trends, a Pro feature. Without Pro this screen hands over to the paywall. */
 export default function History() {
   const { scans, entitlement, practices } = useAppState();
+  React.useEffect(() => {
+    if (!entitlement.isPro) router.replace('/paywall');
+  }, [entitlement.isPro]);
   const chronological = [...scans].reverse();
   const bpm = chronological.map((s) => s.heart.bpm);
   const rmssd = chronological.map((s) => s.heart.rmssd);

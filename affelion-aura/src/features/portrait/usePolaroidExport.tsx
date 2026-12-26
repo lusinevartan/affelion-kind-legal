@@ -76,7 +76,7 @@ export function usePolaroidExport(record: ScanRecord | null, opts: { clean: bool
         await opts.onSaved?.();
         if (mode === 'save') {
           const ok = await saveToPhotos(uri);
-          Alert.alert(ok ? 'Saved' : 'Not saved', ok ? 'Your portrait is in your photo library.' : 'Halo is not allowed to save to your photos. You can turn that on in Settings.');
+          Alert.alert(ok ? 'Saved' : 'Not saved', ok ? 'Your portrait is in your photo library.' : 'Affelion Halo is not allowed to save to your photos. You can turn that on in Settings.');
         } else {
           await sharePortrait(uri);
         }
@@ -102,7 +102,6 @@ export function usePolaroidExport(record: ScanRecord | null, opts: { clean: bool
             colorHex={AURA_COLORS[record.aura.primaryColorId].hex}
             meaning={AURA_COLORS[record.aura.primaryColorId].meaning}
             date={formatDate(record.createdAt)}
-            showWordmark={!opts.clean}
             onImageLoad={capture}
           />
         ) : (
@@ -113,7 +112,8 @@ export function usePolaroidExport(record: ScanRecord | null, opts: { clean: bool
           aura={{ kind: 'image', uri: auraImageUri }}
           caption={AURA_COLORS[record.aura.primaryColorId].name}
           subcaption={formatDate(record.createdAt)}
-          showWordmark={!opts.clean}
+          // Anything that leaves the phone carries the app name; only a Pro save to Photos is clean.
+          showWordmark={busy === 'share' || !opts.clean}
           frame={opts.frame ?? 'classic'}
           onAuraImageLoad={capture}
         />

@@ -6,7 +6,7 @@ import { AffelionAudio, pcmToFloat32 } from '../../../modules/affelion-audio';
 import { RETRY_MESSAGE, gateCheck, readingProblem } from '../../core/scan/readingGate';
 import { debugPanelEnabled } from '../debug/debugFlag';
 import { resetDebug, updateDebug } from '../debug/debugStore';
-import type { FaceEvent, MaskEvent, StillResult } from '../../../modules/affelion-silhouette';
+import type { FaceEvent, MaskEvent, SilhouetteStatusEvent, StillResult } from '../../../modules/affelion-silhouette';
 import { base64ToBytes } from '../../native/base64';
 import { PpgProcessor, VoiceAnalyzer } from '../../core/signal';
 import { initialScanState, scanReducer, type ScanState } from '../../core/scan/scanMachine';
@@ -57,6 +57,8 @@ export interface ScanSession {
     active: boolean;
     onMask: (e: { nativeEvent: MaskEvent }) => void;
     onFace: (e: { nativeEvent: FaceEvent }) => void;
+    /** A camera that cannot start fails the step with a clear message instead of a black screen. */
+    onStatus: (e: { nativeEvent: SilhouetteStatusEvent }) => void;
     /** Register the function that captures a still from the silhouette view. */
     registerStillCapture: (fn: (() => Promise<StillResult>) | null) => void;
   };
@@ -93,7 +95,6 @@ export function useScanSession(): ScanSession {
   const captureStillRef = React.useRef<(() => Promise<StillResult>) | null>(null);
   const lastMaskAt = React.useRef(0);
   const lastBeatAt = React.useRef<number | null>(null);
-  const stillRequested = React.useRef(false);
   const computed = React.useRef(false);
 
   // 10 Hz tick while scanning.
@@ -109,25 +110,31 @@ export function useScanSession(): ScanSession {
     return () => clearInterval(id);
   }, [state.phase]);
 
-  // Face phase: capture a still once the face has been steady for a couple of seconds.
+  // Face phase: the machine asks for the still (once, plus one retry). A result that arrives
+  // after the scan was stopped or restarted belongs to an old attempt and is dropped.
+  const scanToken = React.useRef(0);
   React.useEffect(() => {
-    if (state.phase !== 'face') return;
-    if (state.faceElapsed > 2.5 && !stillRequested.current && captureStillRef.current) {
-      stillRequested.current = true;
-      // The outline that goes with the photograph is the one on screen when the shutter fires,
-      // not whatever the tracker reports later in the step.
-      const outline = maskRef.current;
-      captureStillRef
-        .current()
-        .then((r) => {
-          setStillUri(r.uri);
-          setStillMask(maskRef.current ?? outline);
-        })
-        .catch(() => {
-          stillRequested.current = false;
-        });
+    if (state.phase !== 'face' || state.stillStatus !== 'requested') return;
+    const token = scanToken.current;
+    const capture = captureStillRef.current;
+    if (!capture) {
+      dispatch({ type: 'STILL_RESULT', ok: false });
+      return;
     }
-  }, [state.phase, state.faceElapsed]);
+    // The outline that goes with the photograph is the one on screen when the shutter fires,
+    // not whatever the tracker reports later in the step.
+    const outline = maskRef.current;
+    capture()
+      .then((r) => {
+        if (token !== scanToken.current) return;
+        setStillUri(r.uri);
+        setStillMask(maskRef.current ?? outline);
+        dispatch({ type: 'STILL_RESULT', ok: true });
+      })
+      .catch(() => {
+        if (token === scanToken.current) dispatch({ type: 'STILL_RESULT', ok: false });
+      });
+  }, [state.phase, state.stillStatus, state.stillAttempts]);
 
   // Finger phase: rear camera + torch.
   React.useEffect(() => {
@@ -275,7 +282,7 @@ export function useScanSession(): ScanSession {
 
   const start = React.useCallback((opts?: { voice?: boolean }) => {
     computed.current = false;
-    stillRequested.current = false;
+    scanToken.current += 1;
     voiceEnabled.current = opts?.voice !== false;
     maskRef.current = null;
     setResult(null);
@@ -285,12 +292,24 @@ export function useScanSession(): ScanSession {
     dispatch({ type: 'START' });
   }, []);
 
+  const onStatus = React.useCallback((e: { nativeEvent: SilhouetteStatusEvent }) => {
+    if (e.nativeEvent.state === 'error') dispatch({ type: 'CAMERA_ERROR' });
+  }, []);
+
   const cancel = React.useCallback(() => {
+    scanToken.current += 1;
     dispatch({ type: 'RESET' });
   }, []);
 
   const retry = React.useCallback(() => {
     computed.current = false;
+    const g = stateRef.current.guidance;
+    if (g === 'failedFace' || g === 'failedCamera') {
+      // The face step starts over, so any photo from the last try is dropped with it.
+      scanToken.current += 1;
+      setStillUri(null);
+      setStillMask(null);
+    }
     dispatch({ type: 'RETRY_PHASE' });
   }, []);
 
@@ -314,6 +333,6 @@ export function useScanSession(): ScanSession {
     cancel,
     retry,
     skipVoice,
-    silhouette: { active: state.phase === 'face', onMask, onFace, registerStillCapture },
+    silhouette: { active: state.phase === 'face', onMask, onFace, onStatus, registerStillCapture },
   };
 }

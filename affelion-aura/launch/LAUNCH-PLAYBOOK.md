@@ -9,7 +9,7 @@
 
 ## 0. The product in one paragraph (use this, don't improvise)
 
-Affelion Halo is a one-minute check-in. You rest a fingertip on the phone camera and say a few words; Halo turns your approximate pulse and the steadiness of your voice into one of 20 colors, shown as a fluid portrait moving at the pace of your own heartbeat. Tagline: **"Your heartbeat, in color."** Every color traces back to a number you can tap and see. Processing stays on the phone. Free: the first scan, then one free scan a week. Pro: annual $69.99 with a 7-day free trial (default), monthly $12.99, lifetime $199 behind a "Prefer to pay once?" link. Every portrait can be shared as a 9:16 "Share my color" story card. Hero color: **magenta**. Sister apps Pop and Bible are live. Instagram: **@affelion.app**.
+Affelion Halo is a one-minute check-in. You rest a fingertip on the phone camera and say a few words; Halo turns your approximate pulse and the steadiness of your voice into one of 20 colors, shown as a fluid portrait moving at the pace of your own heartbeat. Tagline: **"Your heartbeat, in color."** Every color traces back to a number you can tap and see. Processing stays on the phone. Free: the first scan, so people see their own color before paying. Everything after that is Pro: annual $69.99 with a 7-day free trial (default), monthly $12.99, lifetime $199 behind a "Prefer to pay once?" link. Every portrait can be shared as a 9:16 "Share my color" story card. Hero color: **magenta**. Sister apps Pop and Bible are live. Instagram: **@affelion.app**.
 
 ---
 
@@ -81,7 +81,7 @@ Format: **[Owner] Action** → *Done when*. Tick items in `STATUS.md`. "L" = Lus
 **Day 0: Approved**
 - [ ] **[L]** Release the app (manual release) on iPhone. → *Done when* the App Store page loads for a logged-out user.
 - [ ] **[C]** Listing live check: open the public App Store URL and check the name, subtitle, screenshots (magenta, no "test build" text), price list under In-App Purchases ($69.99/yr, $12.99/mo, $199 lifetime), privacy label, age rating, support and privacy URLs (they must load). → *Done when* a checklist with ✅/❌ is in `STATUS.md`; any ❌ goes to "Lusine does".
-- [ ] **[L]** On your own phone, install from the store and do one full real purchase flow: intro → paywall → start the free week → first scan → portrait → cancel in Settings → Restore. → *Done when* each step works; screenshot anything broken and give it to Claude.
+- [ ] **[L]** On your own phone, install from the store and do one full real purchase flow: intro → free first scan → portrait → paywall → start the free week → cancel in Settings → Restore. → *Done when* each step works; screenshot anything broken and give it to Claude.
 - [ ] **[L]** Submit the Pop and Bible updates with the cross-promo card. → *Done when* both say "Waiting for Review".
 
 **Day 1: Launch posts**
@@ -255,9 +255,9 @@ Format: **[Owner] Action** → *Done when*. Tick items in `STATUS.md`. "L" = Lus
 
 **Reel 12 (Day 12): "Sunday reset"**
 - Hook: "Sunday reset, in color."
-- Shots: candle, tea, journal (3s), scan (3s), reveal (2s), share card added to IG Story (3s).
-- On-screen text: "My weekly free scan." → "This week: [color]." → "Saving these every Sunday."
-- Caption: "Your free scan resets every week. This is my new Sunday ritual."
+- Shots: candle, tea, journal (3s), one-minute check-in (3s), reveal (2s), "Share my color" card added to IG Story (3s).
+- On-screen text: "One minute, every Sunday." → "This week: [color]." → "Watching how it moves, week to week."
+- Caption: "Your first check-in is free, and Pro starts with a free week. This is my new Sunday ritual."
 - Hashtags: set D.
 
 **Reel 13 (Day 13): "Founder story"**

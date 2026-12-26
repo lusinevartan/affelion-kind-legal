@@ -31,6 +31,17 @@ export interface ScanInsight {
   sentence: string;
 }
 
+/**
+ * Progress toward "your usual numbers" for Home: three scans set them, and every scan after that
+ * is compared with them (a scan is never compared with itself).
+ */
+export function baselineProgress(scanCount: number): { done: number; needed: number; ready: boolean; line: string } {
+  const done = Math.min(MIN_SCANS, Math.max(0, scanCount));
+  const ready = scanCount >= MIN_SCANS;
+  const line = ready ? 'Your usual numbers are set. Your next scan is compared with them.' : `${done} of ${MIN_SCANS} scans to unlock your usual numbers`;
+  return { done, needed: MIN_SCANS, ready, line };
+}
+
 export function computeBaseline(history: readonly ScanRecord[], excludeId?: string): Baseline | null {
   const scans = history.filter((s) => s.id !== excludeId).slice(0, BASELINE_SCANS);
   if (scans.length < MIN_SCANS) return null;
@@ -72,7 +83,7 @@ export function scanInsight(scan: ScanRecord, allScans: readonly ScanRecord[]): 
       rmssdDelta: null,
       trend: null,
       trendColorId: null,
-      sentence: left > 0 ? `Your usual numbers appear after ${left} more scan${left === 1 ? '' : 's'}.` : 'Your usual numbers are being worked out.',
+      sentence: left > 0 ? `Your usual numbers are set after ${left} more scan${left === 1 ? '' : 's'}.` : 'Your usual numbers are set. Your next scan is compared with them.',
     };
   }
   const bpmDelta = (scan.heart.bpm - baseline.bpm) / baseline.bpm;

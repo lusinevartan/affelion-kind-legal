@@ -10,7 +10,7 @@ import { getCachedMask } from '../features/scan/sessionCache';
 import { formatDate } from '../ui/format';
 
 /**
- * Review-build only: draws the 9:16 "Share my color" card for a chosen color, free or Pro, so it
+ * Review-build only: draws the 9:16 "Share my color" card for a chosen color, so it
  * can be checked and captured (scripts/story-previews.mjs). On a phone this route goes home.
  */
 const READINGS = {
@@ -20,7 +20,7 @@ const READINGS = {
 } as const;
 
 export default function StoryPreview() {
-  const { color = 'magenta', plan = 'free' } = useLocalSearchParams<{ color?: keyof typeof READINGS; plan?: 'free' | 'pro' }>();
+  const { color = 'magenta' } = useLocalSearchParams<{ color?: keyof typeof READINGS }>();
   const { scans } = useAppState();
   const base = scans[0] ?? null;
   const aura = React.useMemo(() => {
@@ -41,7 +41,6 @@ export default function StoryPreview() {
         colorHex={c.hex}
         meaning={c.meaning}
         date={formatDate(Date.UTC(2026, 10, 20, 17))}
-        showWordmark={plan !== 'pro'}
       />
     </View>
   );

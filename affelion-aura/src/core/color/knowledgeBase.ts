@@ -118,7 +118,8 @@ export const PLAIN_WORDS: Record<AuraColorId, { meaning: string; why: string }> 
   magenta: { meaning: 'A mix of feeling and creativity', why: 'Magenta shows up when feeling and creative energy mix. Your pulse was somewhat raised and your voice was expressive.' },
   soft_white: { meaning: 'Everything in step', why: 'Bright or near-white areas mean your signals lined up. Your heartbeat variation was strong and your other numbers were balanced.' },
   pearl: { meaning: 'Clear but shifting', why: 'Pearl tones show a clear state that is still moving. Your heartbeat variation was high and your voice varied a little.' },
-  muted_gray: { meaning: 'Low energy or tiredness', why: 'Muted gray shows up when energy is low. Your pulse and voice pointed to tiredness or a need for rest.' },
-  earth_brown: { meaning: 'Grounded but heavy', why: 'Earth tones show a grounded but heavier state. Your pulse was on the lower side, with less heartbeat variation or a flat voice.' },
-  charcoal: { meaning: 'Very low energy', why: 'Dark tones mean very low energy. Your numbers pointed to deep tiredness or pulling inward.' },
+  // The three quiet colors describe the readings only. They never guess at tiredness or mood.
+  muted_gray: { meaning: 'Quiet and even', why: 'Muted gray shows up when your readings are quiet. Your pulse was on the slower side and your voice was low and even.' },
+  earth_brown: { meaning: 'Grounded and slow', why: 'Earth tones show up when your pulse is on the slower side and your heartbeat variation is lower, or your voice is flat and even.' },
+  charcoal: { meaning: 'Very quiet readings', why: 'Dark tones show up when your readings are at their quietest. Your pulse was slow and your heartbeat variation was low.' },
 };

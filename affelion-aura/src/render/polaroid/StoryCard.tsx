@@ -17,8 +17,6 @@ export interface StoryCardProps {
   /** The plain meaning, e.g. "Calm and balanced". */
   meaning: string;
   date: string;
-  /** Free shares carry the app name; Pro shares can be clean. */
-  showWordmark: boolean;
   onImageLoad?: () => void;
 }
 
@@ -27,10 +25,11 @@ export type StoryCardHandle = React.ComponentRef<typeof View>;
 /**
  * The 9:16 share card for Stories, Reels and TikTok. Black stage, the portrait, the color named
  * in one large word and its plain meaning. Sized by width so it captures at any pixel ratio.
- * Every measure is a fraction of the width, so the card reads the same at every size.
+ * Every measure is a fraction of the width, so the card reads the same at every size. The app
+ * name is always on it, for Pro too: a card someone sees in a story should say where it came from.
  */
 export const StoryCard = React.forwardRef<StoryCardHandle, StoryCardProps>(function StoryCard(
-  { width, auraUri, auraNode, colorName, colorHex, meaning, date, showWordmark, onImageLoad },
+  { width, auraUri, auraNode, colorName, colorHex, meaning, date, onImageLoad },
   ref,
 ) {
   const height = Math.round(width / STORY_ASPECT);
@@ -42,7 +41,7 @@ export const StoryCard = React.forwardRef<StoryCardHandle, StoryCardProps>(funct
     <View ref={ref} collapsable={false} style={[styles.root, { width, height, paddingHorizontal: pad, paddingTop: Math.round(height * 0.07), paddingBottom: Math.round(height * 0.05) }]}>
       <View style={styles.row}>
         <Text variant="eyebrow" color={colors.stageFg70} style={{ fontSize: 11 * u, lineHeight: 14 * u }}>
-          My Halo today
+          My color today
         </Text>
         <Text variant="eyebrow" color={colors.stageFg70} style={{ fontSize: 11 * u, lineHeight: 14 * u }}>
           {date}
@@ -65,11 +64,9 @@ export const StoryCard = React.forwardRef<StoryCardHandle, StoryCardProps>(funct
         <Text variant="caption" color={colors.stageFg50} style={{ fontSize: 10 * u, lineHeight: 13 * u }}>
           Made from my pulse and voice
         </Text>
-        {showWordmark ? (
-          <Text variant="eyebrow" color={colors.stageFg} style={{ fontSize: 11 * u, lineHeight: 14 * u, letterSpacing: 1.2 * u }}>
-            Affelion Halo
-          </Text>
-        ) : null}
+        <Text variant="eyebrow" color={colors.stageFg} style={{ fontSize: 11 * u, lineHeight: 14 * u, letterSpacing: 1.2 * u }}>
+          Affelion Halo
+        </Text>
       </View>
     </View>
   );

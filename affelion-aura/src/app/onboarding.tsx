@@ -6,7 +6,6 @@ import { StatusBar } from 'expo-status-bar';
 import { Button, Text } from '../ui/components';
 import { colors, space } from '../ui/theme';
 import { useAppActions, useAppState } from '../features/store/AppStore';
-import { FREE_SCANS_ENABLED } from '../services/freeTier';
 import { AuraView } from '../render/fluid/AuraView';
 import { PREVIEW_PARAMS } from '../features/scan/previewParams';
 
@@ -23,7 +22,7 @@ export const PAGES = [
 
 export default function Onboarding() {
   const { completeOnboarding } = useAppActions();
-  const { entitlement } = useAppState();
+  const { entitlement, canScan } = useAppState();
   const insets = useSafeAreaInsets();
   const [page, setPage] = React.useState(0);
   const width = Dimensions.get('window').width;
@@ -33,11 +32,12 @@ export default function Onboarding() {
     const p = Math.round(e.nativeEvent.contentOffset.x / width);
     if (p !== page) setPage(p);
   };
-  // Pay first: a new person goes from here to the paywall. Someone who already has Pro (a
-  // restore on a new phone) goes straight Home.
+  // A new person goes from here straight into their first scan, so the first thing they pay for
+  // is a color they have already seen. Someone with Pro (a restore on a new phone) goes Home.
   const finish = () =>
     completeOnboarding().then(() => {
-      if (entitlement.isPro || FREE_SCANS_ENABLED) router.replace('/home');
+      if (entitlement.isPro) router.replace('/home');
+      else if (canScan) router.replace('/scan');
       else router.replace({ pathname: '/paywall', params: { gate: '1' } });
     });
   const next = () => {
@@ -74,7 +74,7 @@ export default function Onboarding() {
           ))}
         </ScrollView>
         <View style={styles.actions}>
-          <Button label={page === PAGES.length - 1 ? 'Get started' : 'Continue'} onPaper={false} onPress={next} block />
+          <Button label={page === PAGES.length - 1 ? 'Find my color' : 'Continue'} onPaper={false} onPress={next} block />
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 }}>
             <View style={styles.dots}>
               {PAGES.map((_, i) => (

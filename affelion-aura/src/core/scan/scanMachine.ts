@@ -10,6 +10,12 @@ import type { ScanPhase } from '../types';
 
 export const SCAN_TIMING = {
   faceSec: 8,
+  /** Wall time in the face step after which, with no face in view, the step fails with guidance. */
+  faceMaxWallSec: 25,
+  /** Framed seconds before the reference still is taken. */
+  stillAfterSec: 2.5,
+  /** Still capture attempts: the first one plus one retry. */
+  stillMaxAttempts: 2,
   /** Minimum covered seconds before PPG can finish. */
   fingerMinSec: 30,
   /** Target covered seconds. */
@@ -42,7 +48,14 @@ export type ScanGuidance =
   | 'done'
   | 'failedFinger'
   | 'failedVoice'
+  | 'failedFace'
   | 'failedCamera';
+
+/**
+ * The reference still taken during the face step. `requested` means the UI should capture
+ * one now; `missing` means both attempts failed and the scan goes on without a photo.
+ */
+export type StillStatus = 'idle' | 'requested' | 'captured' | 'missing';
 
 export interface ScanState {
   phase: ScanPhase;
@@ -52,7 +65,11 @@ export interface ScanState {
   totalProgress: number;
   guidance: ScanGuidance;
   faceElapsed: number;
+  /** Wall time spent in the face step, framed or not. */
+  faceWall: number;
   faceDetected: boolean;
+  stillStatus: StillStatus;
+  stillAttempts: number;
   fingerWall: number;
   fingerCovered: number;
   fingerCoverageReason: CoverageReason;
@@ -70,6 +87,8 @@ export type ScanEvent =
   | { type: 'START' }
   | { type: 'TICK'; dt: number }
   | { type: 'FACE_DETECTED'; detected: boolean }
+  | { type: 'STILL_RESULT'; ok: boolean }
+  | { type: 'CAMERA_ERROR' }
   | { type: 'FINGER_COVERAGE'; covered: boolean; reason: CoverageReason }
   | { type: 'PPG_QUALITY'; quality: number }
   | { type: 'VOICE_PROGRESS'; voicedSec: number; level: number }
@@ -85,7 +104,10 @@ export const initialScanState: ScanState = {
   totalProgress: 0,
   guidance: 'faceFraming',
   faceElapsed: 0,
+  faceWall: 0,
   faceDetected: false,
+  stillStatus: 'idle',
+  stillAttempts: 0,
   fingerWall: 0,
   fingerCovered: 0,
   fingerCoverageReason: 'noFinger',
@@ -126,6 +148,17 @@ function withProgress(s: ScanState): ScanState {
   return { ...s, phaseProgress, totalProgress: total };
 }
 
+export const FACE_TIMEOUT_MESSAGE = 'We could not see your face clearly. Move into soft, even light, center your face in the oval, and try again.';
+export const CAMERA_ERROR_MESSAGE = 'The front camera could not start. Close any other app that is using the camera, then try again.';
+
+const FINGER_START = {
+  phase: 'finger' as const,
+  guidance: 'fingerPlace' as const,
+  fingerWall: 0,
+  fingerCovered: 0,
+  fingerCoverageReason: 'noFinger' as const,
+};
+
 export function scanReducer(state: ScanState, event: ScanEvent): ScanState {
   switch (event.type) {
     case 'RESET':
@@ -158,6 +191,15 @@ export function scanReducer(state: ScanState, event: ScanEvent): ScanState {
       if (state.guidance === 'failedVoice')
         return withProgress({ ...state, phase: 'voice', failure: null, voiceWall: 0, voicedSec: 0, guidance: 'voiceSpeak' });
       return withProgress({ ...initialScanState, phase: 'face' });
+    }
+    case 'CAMERA_ERROR':
+      if (state.phase !== 'face') return state;
+      return withProgress({ ...state, phase: 'failed', guidance: 'failedCamera', failure: CAMERA_ERROR_MESSAGE });
+    case 'STILL_RESULT': {
+      if (state.phase !== 'face' || state.stillStatus !== 'requested') return state;
+      if (event.ok) return { ...state, stillStatus: 'captured' };
+      // One retry; after that the scan continues without a photo rather than pretending.
+      return { ...state, stillStatus: state.stillAttempts < SCAN_TIMING.stillMaxAttempts ? 'idle' : 'missing' };
     }
     case 'FACE_DETECTED':
       if (state.phase !== 'face') return state;
@@ -194,18 +236,27 @@ function tick(state: ScanState, dt: number): ScanState {
     case 'face': {
       // The face timer runs only while a face is framed so the reference still is usable.
       const faceElapsed = state.faceDetected ? state.faceElapsed + dt : state.faceElapsed;
-      if (faceElapsed >= SCAN_TIMING.faceSec) {
-        return withProgress({
-          ...state,
-          faceElapsed,
-          phase: 'finger',
-          guidance: 'fingerPlace',
-          fingerWall: 0,
-          fingerCovered: 0,
-          fingerCoverageReason: 'noFinger',
-        });
+      const faceWall = state.faceWall + dt;
+      let { stillStatus, stillAttempts } = state;
+      const framedLongEnough = faceElapsed >= SCAN_TIMING.faceSec;
+      // Ask for the still once the face has been steady for a moment, and again at the end of
+      // the step if the first try failed.
+      if (stillStatus === 'idle' && (faceElapsed >= SCAN_TIMING.stillAfterSec || framedLongEnough)) {
+        stillStatus = 'requested';
+        stillAttempts += 1;
       }
-      return withProgress({ ...state, faceElapsed });
+      const stillSettled = stillStatus === 'captured' || stillStatus === 'missing';
+      if (framedLongEnough && stillSettled) {
+        return withProgress({ ...state, faceElapsed, faceWall, stillStatus, stillAttempts, ...FINGER_START });
+      }
+      if (faceWall >= SCAN_TIMING.faceMaxWallSec) {
+        // The face was framed long enough and only the photo is late: go on without it.
+        if (framedLongEnough) return withProgress({ ...state, faceElapsed, faceWall, stillStatus: 'missing', stillAttempts, ...FINGER_START });
+        // No face in view at the limit. Someone framed right now keeps going: the framed timer
+        // finishes within a few seconds, and losing the face again ends the step here.
+        if (!state.faceDetected) return withProgress({ ...state, faceElapsed, faceWall, stillStatus, stillAttempts, phase: 'failed', guidance: 'failedFace', failure: FACE_TIMEOUT_MESSAGE });
+      }
+      return withProgress({ ...state, faceElapsed, faceWall, stillStatus, stillAttempts });
     }
     case 'finger': {
       const fingerWall = state.fingerWall + dt;
@@ -273,5 +324,6 @@ export const GUIDANCE_COPY: Record<ScanGuidance, { title: string; body: string }
   done: { title: 'Ready', body: 'Your portrait is ready.' },
   failedFinger: { title: "Let's try that again", body: 'Cover the back camera and flash fully with your fingertip, press lightly, and keep still.' },
   failedVoice: { title: 'Voice sample too quiet', body: 'Try again at a normal volume, or skip the voice step.' },
+  failedFace: { title: 'We could not see your face', body: 'Move into soft, even light, center your face in the oval, and try again.' },
   failedCamera: { title: 'Camera unavailable', body: 'Check camera permission in Settings and try again.' },
 };

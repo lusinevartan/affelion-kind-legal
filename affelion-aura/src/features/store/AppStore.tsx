@@ -24,6 +24,7 @@ import {
 } from '../../services/entitlements';
 import { clearSettings, deleteAllScans, getSetting, listMasks, listPractices, listScans, saveMask, savePractice, saveScan, setSetting } from '../../services/storage';
 import { deleteFiles } from '../../services/files';
+import { setDailyReminder, syncTrialReminder } from '../../services/reminders';
 import { cacheMask, clearCachedMasks, getCachedMask } from '../scan/sessionCache';
 
 /**
@@ -120,6 +121,13 @@ export function AppStoreProvider({ children, provider }: { children: React.React
     };
   }, [fetchPrices]);
 
+  // The day-5 trial reminder follows the subscription: on during a free trial, gone otherwise.
+  const ent = state.entitlement;
+  React.useEffect(() => {
+    if (!state.ready) return;
+    void syncTrialReminder({ isPro: ent.isPro, trial: ent.trial, expiresAt: ent.expiresAt });
+  }, [state.ready, ent.isPro, ent.trial, ent.expiresAt]);
+
   // Coming back to the app re-checks Pro with the store, so a canceled subscription locks once it
   // ends and a purchase made elsewhere (another device, Family Sharing) unlocks without a restart.
   const pricesStatusRef = React.useRef<PricesStatus>('loading');
@@ -132,7 +140,7 @@ export function AppStoreProvider({ children, provider }: { children: React.React
       purchases
         .getEntitlement()
         .then((entitlement) =>
-          setState((st) => (st.entitlement.isPro === entitlement.isPro && st.entitlement.plan === entitlement.plan && st.entitlement.expiresAt === entitlement.expiresAt ? st : { ...st, entitlement })),
+          setState((st) => (st.entitlement.isPro === entitlement.isPro && st.entitlement.plan === entitlement.plan && st.entitlement.expiresAt === entitlement.expiresAt && st.entitlement.trial === entitlement.trial ? st : { ...st, entitlement })),
         )
         .catch(() => {});
       if (pricesStatusRef.current === 'unavailable') void loadPrices();
@@ -207,9 +215,12 @@ export function AppStoreProvider({ children, provider }: { children: React.React
         // Only a saved portrait uses the free scan. A reading that failed was never saved.
         const isPro = stateRef.current.entitlement.isPro;
         const used = isPro ? stateRef.current.freeScansUsed : await incrementFreeScansUsed();
-        if (!isPro) await markFreeScanUsed(record.createdAt);
+        // The first scan ever made uses up the free first scan, with or without Pro, so a
+        // subscription that ends later does not hand out another one.
+        const markFree = !isPro || stateRef.current.lastFreeScanAt === null;
+        if (markFree) await markFreeScanUsed(record.createdAt);
         const scans = await listScans();
-        setState((s) => ({ ...s, scans, freeScansUsed: used, lastFreeScanAt: isPro ? s.lastFreeScanAt : record.createdAt }));
+        setState((s) => ({ ...s, scans, freeScansUsed: used, lastFreeScanAt: markFree ? record.createdAt : s.lastFreeScanAt }));
       },
       async recordPractice(record) {
         await savePractice(record);
@@ -245,6 +256,7 @@ export function AppStoreProvider({ children, provider }: { children: React.React
         const [scans, practices] = await Promise.all([listScans(100000), listPractices(100000)]);
         deleteFiles([...scans.flatMap((s) => [s.stillUri, s.portraitUri]), ...practices.flatMap((p) => [p.beforePortraitUri, p.afterPortraitUri])]);
         await deleteAllScans();
+        await setDailyReminder(false);
         clearCachedMasks();
         // What the person has already used of the free tier, and what they have paid for, is
         // not their data to delete; everything else goes.
@@ -259,7 +271,9 @@ export function AppStoreProvider({ children, provider }: { children: React.React
 
   const now = useNow();
   const derived = React.useMemo<AppState>(() => {
-    return { ...state, ...accessFor({ isPro: state.entitlement.isPro, lastFreeScanAt: state.lastFreeScanAt, freePracticeUsed: state.freePracticeUsed }, now) };
+    // Portraits on the phone mean the first scan was made, even if it predates the marker.
+    const oldest = state.scans.length ? state.scans[state.scans.length - 1]!.createdAt : null;
+    return { ...state, ...accessFor({ isPro: state.entitlement.isPro, lastFreeScanAt: state.lastFreeScanAt ?? oldest, freePracticeUsed: state.freePracticeUsed }, now) };
   }, [state, now]);
 
   return (

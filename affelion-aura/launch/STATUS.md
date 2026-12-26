@@ -135,6 +135,7 @@ One row per phone. Test numbers refer to `launch/DEVICE-TEST.md`.
 - [ ] First update shipped
 - [ ] Paywall right after the first portrait reveal
 - [x] Hide lifetime behind "Prefer to pay once?": decided by Lusine Nov 20.
+- [x] **First scan free, everything else Pro** (Lusine, Dec 26, replaces pay first below): onboarding → "Find my color" → first scan → own portrait → paywall 2s later with Not now. Full breakdown, history, practice, Sasha, save/share and every later scan are Pro. No weekly free scan (`FIRST_SCAN_FREE` / `FREE_SCANS_ENABLED` in `src/services/freeTier.ts`). Story card always says "Affelion Halo". Yearly paywall shows a Today / Day 5 / Day 7 timeline; a local day-5 reminder is offered after a trial starts. Home shows today's color or a check-in invite and "N of 3 scans" toward usual numbers; Settings has an optional daily reminder (off by default). Face step gives up after 25s with a clear message; camera errors fail cleanly.
 - [x] **Pay first** (Lusine, Dec 26): no free scans. Onboarding → paywall (no close button, can't be swiped away) → Home. Yearly starts with the 7-day free trial; monthly is charged on the spot. Replaces "first scan free, then one a week". Switch back with `FREE_SCANS_ENABLED` in `src/services/freeTier.ts`. Onboarding copy simplified; Unslop polish pass (sentence-case labels, widow control on headlines).
 - [ ] Creator offer-code plan drafted (Needs Lusine)
 - [ ] Ad test only if approved and a reel is winning (cap $300)

@@ -16,7 +16,7 @@ All copy follows the wording rules in `CLAUDE-HALO-LAUNCH.md` section 4. Charact
 | Secondary category | Health & Fitness | |
 | Support URL | https://www.affelion.com (or a /halo/support page) | |
 | Marketing URL | https://www.affelion.com | |
-| Privacy policy URL | https://www.affelion.com/halo/privacy (to be published) | |
+| Privacy policy URL | https://www.affelion.com/halo/privacy | |
 
 Notes: words in the app name ("Halo", "Affelion") don't need repeating in keywords. "Aura" appears only in the description, where it names the trend; it is not in the name, subtitle, promotional text or keywords (guideline 4.3(b)). In reels, captions and hashtags it is fine. No competitor names or trademarks; always "Affelion Halo", never "Halo" alone (see NAME-CHECK.md).
 
@@ -43,7 +43,7 @@ WHAT YOU GET
 • History: see how your colors move over time.
 
 AFFELION HALO PRO
-Affelion Halo runs on Halo Pro. Start with a 7-day free trial on the yearly plan, or choose monthly. Pro includes unlimited check-ins and practice, the full breakdown, history, Sasha, and clean exports. Pro is an auto-renewing subscription; prices are shown in the app before you subscribe. Cancel anytime in your Apple ID settings at least 24 hours before renewal.
+Your first check-in is free, so you see your own color before you decide. Affelion Halo Pro adds unlimited check-ins, the full breakdown, history, breathing practice, Sasha, and saving and sharing. Start Pro with a 7-day free trial on the yearly plan, or choose monthly. Pro is an auto-renewing subscription; prices are shown in the app before you subscribe. Cancel anytime in your Apple ID settings at least 24 hours before renewal.
 
 WORKS BEST
 Hold still with your fingertip fully covering the back camera and flash, in a comfortably lit room, with warm hands.
@@ -86,12 +86,14 @@ Prices are set by Lusine in App Store Connect (guardrail): annual $69.99 with 7-
 
 ## 5. Paywall copy
 
-**Headline:** Keep your Halo
+**When it opens:** two seconds after a new person's free first portrait, with "Not now" to go back to it. After that, whenever they tap something Pro (full breakdown, history, practice, Sasha, save or share, a second scan) or "See plans".
+**Headline:** Start your free week. (If the store offers no trial: "Find your color.")
 **Benefits:**
-- A new color every day, unlimited
-- The full breakdown behind your color
+- Your color, as often as you like
+- The full breakdown behind every color
 - Your history, and how it moves
-- Sasha and clean, watermark-free exports
+- Sasha, your guide, plus clean exports
+**Free-week timeline (yearly plan only):** Today: Start your free week · Day 5: Reminder · Day 7: Yearly plan begins unless you cancel
 
 **Annual (pre-selected):** 7 days free, then {annual_price}/year
 **Monthly:** {monthly_price}/month
@@ -120,7 +122,7 @@ What's different from photo filters and color quizzes: colors come from real mea
 
 Privacy: camera frames and audio are processed on the device and discarded. No account. Purchases are handled by Apple through RevenueCat.
 
-Subscriptions: Halo Pro (yearly with a 7-day free trial, monthly) and a lifetime purchase. Pay first: the paywall appears right after the intro, before the first check-in. Restore Purchases is on the paywall and in Settings.
+Subscriptions: Halo Pro (yearly with a 7-day free trial, monthly) and a lifetime purchase. The first check-in is free; the paywall opens two seconds after the first portrait. Restore Purchases is on the paywall and in Settings.
 
 Demo video of a complete check-in: {link to 60-second screen recording}
 

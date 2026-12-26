@@ -36,7 +36,7 @@ WHAT YOU GET
 • History: see how your colors move over time.
 
 AFFELION HALO PRO
-Affelion Halo runs on Halo Pro. Start with a 7-day free trial on the yearly plan, or choose monthly. Pro includes unlimited check-ins and practice, the full breakdown, history, Sasha, and clean exports. Pro is an auto-renewing subscription; prices are shown in the app before you subscribe. Cancel anytime in Google Play → Payments & subscriptions at least 24 hours before renewal.
+Your first check-in is free, so you see your own color before you decide. Affelion Halo Pro adds unlimited check-ins, the full breakdown, history, breathing practice, Sasha, and saving and sharing. Start Pro with a 7-day free trial on the yearly plan, or choose monthly. Pro is an auto-renewing subscription; prices are shown in the app before you subscribe. Cancel anytime in Google Play → Payments & subscriptions at least 24 hours before renewal.
 
 WORKS BEST
 Hold still with your fingertip fully covering the back camera and flash, in a comfortably lit room, with warm hands.

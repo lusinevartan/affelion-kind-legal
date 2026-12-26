@@ -1,12 +1,15 @@
 /**
- * Access rules. Affelion Halo is pay first: nothing is free, and a new person starts Pro (with
- * the store's free week on the yearly plan) before their first scan. The old free plan, one
- * free scan every seven days, is kept behind FREE_SCANS_ENABLED so it can be switched back on
- * without new code. Pure functions, no storage, so they are easy to test. Storage lives in
- * entitlements.ts.
+ * Access rules. A new person gets one scan before Pro, so the first thing they pay for is a
+ * color they have already seen. Everything after that portrait is Pro: the full breakdown,
+ * history and trends, practice, Sasha, saving and sharing, and every later scan. The old
+ * weekly free scan is kept behind FREE_SCANS_ENABLED so it can be switched back on without new
+ * code. Pure functions, no storage, so they are easy to test. Storage lives in entitlements.ts.
  */
 
-/** Off: a subscription (or its free trial) is needed to scan or practice. */
+/** On: one scan before Pro, once per install, never again after it is used. */
+export const FIRST_SCAN_FREE = true;
+
+/** Off: no weekly free scan. On brings back one free scan every seven days and one practice. */
 export const FREE_SCANS_ENABLED = false;
 
 /** Free scans come back once a week. */
@@ -42,12 +45,21 @@ export interface Access {
 }
 
 /**
- * What a person may do right now. Pro opens everything. With free scans switched on, the free
- * plan gets one scan a week and one practice session; with them off, nothing. Every Pro gate in
- * the app reads from this or from `isPro` directly.
+ * What a person may do right now. Pro opens everything. Without Pro: the first scan, if it has
+ * not been used (`lastFreeScanAt` is null), and nothing else. With the weekly free scan switched
+ * on, the old free plan applies instead. Every Pro gate in the app reads from this or from
+ * `isPro` directly.
  */
-export function accessFor(p: { isPro: boolean; lastFreeScanAt: number | null; freePracticeUsed: boolean }, now: number, freeScans: boolean = FREE_SCANS_ENABLED): Access {
-  if (!freeScans) return { canScan: p.isPro, canPractice: p.isPro, freeScansLeft: 0, nextFreeScanAt: null };
+export function accessFor(
+  p: { isPro: boolean; lastFreeScanAt: number | null; freePracticeUsed: boolean },
+  now: number,
+  freeScans: boolean = FREE_SCANS_ENABLED,
+  firstScanFree: boolean = FIRST_SCAN_FREE,
+): Access {
+  if (!freeScans) {
+    const first = !p.isPro && firstScanFree && p.lastFreeScanAt === null;
+    return { canScan: p.isPro || first, canPractice: p.isPro, freeScansLeft: first ? 1 : 0, nextFreeScanAt: null };
+  }
   const next = nextFreeScanAt(p.lastFreeScanAt, now);
   const freeScansLeft = next === null ? 1 : 0;
   return {
