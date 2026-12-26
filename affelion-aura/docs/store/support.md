@@ -11,7 +11,7 @@ Halo says "Let's try that again", nothing was saved.
 on your portrait, or open the full breakdown, to see which reading made which color. The same
 numbers always give the same color.
 
-**Plans.** Affelion Halo needs Halo Pro, which starts with a 7-day free trial on the yearly plan. To restore Pro
+**Plans.** Affelion Halo needs Halo Pro. The yearly plan starts with a 7-day free trial for new subscribers. To restore Pro
 on a new phone: Settings → Restore Purchases. To cancel: your Apple ID or Google Play subscription
 settings.
 
