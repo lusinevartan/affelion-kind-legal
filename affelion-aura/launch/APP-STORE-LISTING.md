@@ -130,9 +130,9 @@ Demo video of a complete check-in: {link to 60-second screen recording}
 
 ## 7. Permission text (Info.plist via Expo config)
 
-- **NSCameraUsageDescription:** Halo uses your front camera for your outline and one photo, and your back camera and flash to read your pulse from your fingertip. Camera frames stay on your phone.
-- **NSMicrophoneUsageDescription:** Halo listens for 5 seconds to measure the pitch and steadiness of your voice. Audio stays on your phone and is never recorded.
-- **NSPhotoLibraryAddUsageDescription** (only if export saves to Photos): Halo saves your portrait to your photos when you ask it to.
+- **NSCameraUsageDescription:** Affelion Halo uses your front camera for your outline and one photo, and your back camera and flash to read your pulse from your fingertip. Camera frames stay on your phone.
+- **NSMicrophoneUsageDescription:** Affelion Halo listens for 5 seconds to measure the pitch and steadiness of your voice. Audio stays on your phone and is never recorded.
+- **NSPhotoLibraryAddUsageDescription** (only if export saves to Photos): Affelion Halo saves your portrait to your photos when you ask it to.
 
 ---
 

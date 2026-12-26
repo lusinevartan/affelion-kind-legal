@@ -103,4 +103,6 @@ export const type = {
 } as const;
 
 export const TOUCH_MIN = 44;
+/** Frame for small text controls (Back, Stop, Home, frame choices): at least 44 by 44 points. */
+export const TAP_TARGET = { minHeight: TOUCH_MIN, minWidth: TOUCH_MIN, justifyContent: 'center' as const };
 void Platform;

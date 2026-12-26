@@ -4,7 +4,7 @@ import { formatDateTime } from '../../ui/format';
 import { Dimensions, Pressable, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Button, Card, ColorSwatch, Figure, MetricRow, Rule, Screen, Text } from '../../ui/components';
-import { colors, space } from '../../ui/theme';
+import { colors, space, TAP_TARGET } from '../../ui/theme';
 import { useAppActions, useAppState } from '../../features/store/AppStore';
 import { getCachedMask } from '../../features/scan/sessionCache';
 import { AuraView } from '../../render/fluid/AuraView';
@@ -47,12 +47,11 @@ export default function ReportScreen() {
   const width = Dimensions.get('window').width - space.xl * 2;
 
   const insight = scanInsight(record, scans);
-  const hrvWord = aura.state.coherence < 0.25 ? 'low' : aura.state.coherence < 0.5 ? 'moderate' : aura.state.coherence < 0.78 ? 'good' : 'high';
 
   return (
     <Screen scroll>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={12} onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={12} style={TAP_TARGET} onPress={() => router.back()}>
           <Text variant="eyebrow" color={colors.bone70}>
             ← Back
           </Text>
@@ -70,7 +69,7 @@ export default function ReportScreen() {
           Export frame
         </Text>
         {FRAME_STYLE_IDS.map((id) => (
-          <Pressable key={id} accessibilityRole="radio" accessibilityState={{ selected: frameStyle === id }} accessibilityLabel={FRAME_STYLES[id].name} onPress={() => void setFrameStyle(id)} hitSlop={8}>
+          <Pressable key={id} accessibilityRole="radio" accessibilityState={{ selected: frameStyle === id }} accessibilityLabel={FRAME_STYLES[id].name} onPress={() => void setFrameStyle(id)} hitSlop={8} style={TAP_TARGET}>
             <Text variant="eyebrow" color={frameStyle === id ? colors.bone : colors.bone50} style={frameStyle === id ? { textDecorationLine: 'underline' } : undefined}>
               {FRAME_STYLES[id].name}
             </Text>
@@ -97,7 +96,7 @@ export default function ReportScreen() {
           Measurements
         </Text>
         <MetricRow label="Heart rate" value={heart.bpm.toFixed(0)} unit="bpm" note={`${heart.beatCount} beats over ${heart.durationSec.toFixed(0)} s`} />
-        <MetricRow label="Heartbeat variation" value={heart.rmssd.toFixed(0)} unit="ms" note={`${hrvWord} for this pulse · RMSSD`} />
+        <MetricRow label="Heartbeat variation" value={heart.rmssd.toFixed(0)} unit="ms" note="How much the time between beats changes" />
         <MetricRow label="Variation over the whole scan" value={heart.sdnn.toFixed(0)} unit="ms" note="SDNN" />
         <MetricRow label="Big jumps between beats" value={heart.pnn50.toFixed(0)} unit="%" note="Share of beats that differ by more than 50 ms · pNN50" />
         <MetricRow label="Signal quality" value={`${Math.round(heart.quality * 100)}`} unit="%" />
@@ -195,5 +194,5 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   plate: { backgroundColor: colors.stage, overflow: 'hidden' },
   sasha: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
-  frameRow: { flexDirection: 'row', gap: space.lg, marginTop: space.md, flexWrap: 'wrap' },
+  frameRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg, marginTop: space.md, flexWrap: 'wrap' },
 });

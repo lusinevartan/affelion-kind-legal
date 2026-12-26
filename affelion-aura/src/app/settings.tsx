@@ -5,7 +5,7 @@ import { formatDate } from '../ui/format';
 import { Alert, Linking, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button, Card, Screen, Text } from '../ui/components';
-import { colors, space } from '../ui/theme';
+import { colors, space, TAP_TARGET } from '../ui/theme';
 import { useAppActions, useAppState } from '../features/store/AppStore';
 import { PLANS, freeScanStatus } from '../services/entitlements';
 import { FREE_SCANS_ENABLED } from '../services/freeTier';
@@ -51,7 +51,7 @@ export default function Settings() {
   return (
     <Screen scroll>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={12} onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={12} style={TAP_TARGET} onPress={() => router.back()}>
           <Text variant="eyebrow" color={colors.bone70}>
             ← Back
           </Text>
@@ -60,7 +60,7 @@ export default function Settings() {
       <Text variant="display" style={{ marginTop: space.xl }}>
         Settings
       </Text>
-      <Button label="How it works" variant="ghost" onPress={() => router.push('/how')} style={{ marginTop: space.md }} />
+      <Button label="How it works" variant="ghost" arrow onPress={() => router.push('/how')} style={{ marginTop: space.md }} />
 
       <Card style={{ marginTop: space.xl }}>
         <Text variant="eyebrow" color={colors.bone60}>
@@ -126,9 +126,9 @@ export default function Settings() {
           Camera frames and sound are handled on this phone and then thrown away. Only the numbers from your scan, the settings that draw your portrait, and the photo you see with its outline are saved, here on your phone. Portraits leave the device only when you save or share them. If the guide is connected to a server, it receives the numbers from a scan and your question, never images or audio.
         </Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xl, marginTop: space.sm }}>
-          <Button label="Privacy Policy" variant="ghost" onPress={() => openLink(PRIVACY_URL)} />
-          <Button label="Terms of Use" variant="ghost" onPress={() => openLink(TERMS_URL)} />
-          <Button label="Get help" variant="ghost" onPress={() => openLink(SUPPORT_URL)} />
+          <Button label="Privacy Policy" variant="ghost" arrow onPress={() => openLink(PRIVACY_URL)} />
+          <Button label="Terms of Use" variant="ghost" arrow onPress={() => openLink(TERMS_URL)} />
+          <Button label="Get help" variant="ghost" arrow onPress={() => openLink(SUPPORT_URL)} />
         </View>
         <Button label="Delete all data" variant="danger" onPress={confirmDelete} style={{ marginTop: space.lg }} />
       </Card>
@@ -146,7 +146,7 @@ export default function Settings() {
         <Text variant="caption" color={colors.bone30} style={{ marginTop: space.md }}>
           Version 1.0.0
         </Text>
-        {debugPanelEnabled() ? <Button label="Debug (TestFlight only)" variant="ghost" onPress={() => router.push('/debug')} /> : null}
+        {debugPanelEnabled() ? <Button label="Debug (TestFlight only)" variant="ghost" arrow onPress={() => router.push('/debug')} /> : null}
       </Card>
     </Screen>
   );

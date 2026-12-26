@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { AffelionSilhouetteView, type AffelionSilhouetteViewRef } from '../../modules/affelion-silhouette';
 import { Button, ProgressBar, Screen, Text } from '../ui/components';
-import { colors, space } from '../ui/theme';
+import { colors, space, TAP_TARGET } from '../ui/theme';
 import { useScanSession } from '../features/scan/useScanSession';
 import { Waveform } from '../features/scan/Waveform';
 import { cacheMask } from '../features/scan/sessionCache';
@@ -205,7 +205,7 @@ export default function ScanScreen() {
                 </Text>
               </Pressable>
             ) : null}
-            <Pressable accessibilityRole="button" accessibilityLabel="Stop scan" onPress={confirmCancel} hitSlop={12}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Stop scan" onPress={confirmCancel} hitSlop={12} style={TAP_TARGET}>
               <Text variant="eyebrow" color={colors.stageFg70}>
                 Stop
               </Text>

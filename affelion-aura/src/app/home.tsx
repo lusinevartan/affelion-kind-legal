@@ -22,7 +22,7 @@ import { useNow } from '../ui/useNow';
  * and a gray sheet that names it in one large word and offers one action.
  */
 export default function Home() {
-  const { scans, entitlement, canScan, nextFreeScanAt, practices } = useAppState();
+  const { scans, entitlement, canScan, nextFreeScanAt, practices, everPro } = useAppState();
   const insets = useSafeAreaInsets();
   const latest = scans[0] ?? null;
   const insight = latest ? scanInsight(latest, scans) : null;
@@ -111,6 +111,7 @@ export default function Home() {
               <Button
                 label={FREE_SCANS_ENABLED && !practices.length && !entitlement.isPro ? 'First practice, free' : 'Practice'}
                 variant="ghost"
+                arrow
                 onPress={() => {
                   const go = () => router.push({ pathname: '/practice', params: { scanId: latest.id } });
                   // With the old free plan on, practice decides for itself (one free session).
@@ -119,8 +120,8 @@ export default function Home() {
                 }}
               />
             ) : null}
-            {scans.length > 0 ? <Button label="History" variant="ghost" onPress={() => proOr(() => router.push('/history'))} /> : null}
-            {!latest ? <Button label="How it works" variant="ghost" onPress={() => router.push('/how')} /> : null}
+            {scans.length > 0 ? <Button label="History" variant="ghost" arrow onPress={() => (everPro ? router.push('/history') : proOr(() => router.push('/history')))} /> : null}
+            {!latest ? <Button label="How it works" variant="ghost" arrow onPress={() => router.push('/how')} /> : null}
           </View>
           <Text variant="caption" color={colors.fg60}>
             {entitlement.isPro ? 'Pro · unlimited' : FREE_SCANS_ENABLED ? freeScanStatus(nextFreeScanAt, now) : canScan ? 'Your first scan is free' : 'Pro is needed for new scans'} · Not a medical device

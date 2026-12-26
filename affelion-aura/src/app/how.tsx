@@ -3,7 +3,7 @@ import { DISCLAIMER } from '../core/disclaimer';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button, Rule, Screen, Text } from '../ui/components';
-import { colors, space } from '../ui/theme';
+import { colors, space, TAP_TARGET } from '../ui/theme';
 import { AURA_COLORS } from '../core/color/palette';
 import type { AuraColorId } from '../core/color/knowledgeBase';
 import { useAppState } from '../features/store/AppStore';
@@ -21,12 +21,12 @@ const STEPS: { title: string; body: string }[] = [
 
 const MEANINGS: { ids: AuraColorId[]; name: string; body: string }[] = [
   { ids: ['emerald', 'teal', 'aqua'], name: 'Greens and teals', body: 'A calm, steady heartbeat.' },
-  { ids: ['deep_red', 'bright_orange', 'amber'], name: 'Reds and oranges', body: 'A fast or tense heartbeat.' },
+  { ids: ['deep_red', 'bright_orange', 'amber'], name: 'Reds and oranges', body: 'A fast pulse, or low heartbeat variation.' },
   { ids: ['cobalt', 'indigo', 'violet'], name: 'Blues and purples', body: 'A slow, resting heartbeat.' },
   { ids: ['sky_blue'], name: 'Sky blue', body: 'Somewhere in between.' },
   { ids: ['golden_yellow', 'magenta'], name: 'Yellow and magenta', body: 'An active heartbeat with a lively voice.' },
   { ids: ['lime'], name: 'Lime green', body: 'Your heartbeat settled while you were being scanned.' },
-  { ids: ['soft_white', 'muted_gray', 'charcoal'], name: 'White, pearl, gray, brown and charcoal', body: 'Very strong readings, or very quiet ones. A quiet portrait is common when you are tired.' },
+  { ids: ['soft_white', 'muted_gray', 'charcoal'], name: 'White, pearl, gray, brown and charcoal', body: 'Very strong readings, or very quiet ones, like a slow pulse with low heartbeat variation.' },
 ];
 
 const TIPS = ['Sit down and rest for a minute first.', 'Press lightly. Pressing hard blocks the signal.', 'Find a quiet spot for the voice step.', 'Scan at the same time each day if you want to compare.'];
@@ -48,7 +48,7 @@ export default function HowItWorks() {
   return (
     <Screen scroll>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={16} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={16} style={TAP_TARGET} onPress={() => (router.canGoBack() ? router.back() : router.replace('/home'))}>
           <Text variant="eyebrow" color={colors.fg70}>
             ← Back
           </Text>

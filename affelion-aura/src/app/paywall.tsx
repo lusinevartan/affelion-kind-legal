@@ -269,11 +269,11 @@ export default function Paywall() {
               })
               .catch(() => Alert.alert('Could not restore', 'Check your connection and try again.'))
           } />
-        <Button label="Manage or cancel" variant="ghost" onPress={() => void manageSubscriptions()} />
+        <Button label="Manage or cancel" variant="ghost" arrow onPress={() => void manageSubscriptions()} />
       </View>
       <View style={{ flexDirection: 'row', gap: space.xl }}>
-        <Button label="Terms of Use" variant="ghost" onPress={() => openLink(TERMS_URL)} />
-        <Button label="Privacy Policy" variant="ghost" onPress={() => openLink(PRIVACY_URL)} />
+        <Button label="Terms of Use" variant="ghost" arrow onPress={() => openLink(TERMS_URL)} />
+        <Button label="Privacy Policy" variant="ghost" arrow onPress={() => openLink(PRIVACY_URL)} />
       </View>
       {/* Device test builds only. Never in Release (no simulation there) or the web review build. */}
       {purchasesAreSimulated() && Platform.OS !== 'web' ? (

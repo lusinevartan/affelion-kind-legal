@@ -5,7 +5,7 @@ import { Camera } from 'expo-camera';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Button, Card, MetricRow, Screen, StatusPill, Text } from '../ui/components';
-import { colors, space } from '../ui/theme';
+import { colors, space, TAP_TARGET } from '../ui/theme';
 import { useAppActions, useAppState } from '../features/store/AppStore';
 import { usePracticeSession } from '../features/practice/usePracticeSession';
 import { updatePracticePortraits } from '../services/storage';
@@ -112,7 +112,7 @@ export default function PracticeScreen() {
     return (
       <Screen scroll>
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={12} onPress={() => router.back()}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={12} style={TAP_TARGET} onPress={() => router.back()}>
             <Text variant="eyebrow" color={colors.bone70}>← Back</Text>
           </Pressable>
           {!entitlement.isPro ? <Text variant="eyebrow" color={colors.bone50}>Free session</Text> : null}
@@ -176,7 +176,7 @@ export default function PracticeScreen() {
         </View>
         <Card style={{ marginTop: space.xl }}>
           <Text variant="eyebrow" color={colors.bone60}>What changed</Text>
-          <MetricRow label="Steady rhythm" value={`${Math.round(result.before.coherence * 100)} → ${Math.round(result.after.coherence * 100)}`} unit="/100" note={dCoh >= 0.05 ? 'Your heart rhythm became more regular with your breath' : dCoh <= -0.05 ? 'Less regular than at the start' : 'About the same'} />
+          <MetricRow label="Steady rhythm" value={`${Math.round(result.before.coherence * 100)} → ${Math.round(result.after.coherence * 100)}`} unit="/100" note={dCoh >= 0.05 ? 'Your score rose as you breathed' : dCoh <= -0.05 ? 'Your score fell a little' : 'About the same'} />
           <MetricRow label="Heartbeat variation" value={`${Math.round(result.before.rmssd)} → ${Math.round(result.after.rmssd)}`} unit="ms" note={dHrv > 3 ? 'Variation rose' : dHrv < -3 ? 'Variation fell' : 'About the same'} />
           <MetricRow label="Heart rate" value={`${Math.round(result.before.bpm)} → ${Math.round(result.after.bpm)}`} unit="bpm" note={dBpm < -2 ? 'Pulse slowed' : dBpm > 2 ? 'Pulse rose' : 'About the same'} />
           <MetricRow label="Heart wave size" value={Math.round(result.after.rsaMs).toString()} unit="ms" note="How far your heart rate swings with each breath" />
@@ -196,7 +196,7 @@ export default function PracticeScreen() {
         </Text>
         <Button label="Done" onPress={() => router.replace('/home')} block style={{ marginTop: space.xl }} />
         {!entitlement.isPro ? (
-          <Button label="Unlimited practice with Pro" variant="ghost" onPress={() => router.push('/paywall')} style={{ marginTop: space.sm }} />
+          <Button label="Unlimited practice with Pro" variant="ghost" arrow onPress={() => router.push('/paywall')} style={{ marginTop: space.sm }} />
         ) : null}
       </Screen>
     );
@@ -224,7 +224,7 @@ export default function PracticeScreen() {
         <AuraView ref={auraRef} params={aura} mask={mask} stillUri={scan?.stillUri ?? null} quality="medium" motion="always" style={StyleSheet.absoluteFill} />
         <View style={[styles.topBar, { paddingTop: insets.top + space.sm }]}>
           <StatusPill label={state.phase === 'settle' ? 'Finding pulse' : `${Math.round(state.elapsed)} s of ${state.durationSec} s · ${state.breathsPerMinute}/min`} tone={state.covered ? 'live' : 'warn'} />
-          <Pressable accessibilityRole="button" accessibilityLabel="Stop session" onPress={confirmStop} hitSlop={12} style={styles.cancel}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Stop session" onPress={confirmStop} hitSlop={12} style={[TAP_TARGET, styles.cancel]}>
             <Text variant="eyebrow" color={colors.stageFg70}>Stop</Text>
           </Pressable>
         </View>

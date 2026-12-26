@@ -12,9 +12,9 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.affelion.aura",
       "infoPlist": {
-        "NSCameraUsageDescription": "Halo uses your front camera for your outline and one photo, and your back camera and flash to read your pulse from your fingertip. Camera frames stay on your phone.",
-        "NSMicrophoneUsageDescription": "Halo listens for 5 seconds to measure the pitch and steadiness of your voice. Audio stays on your phone and is never recorded.",
-        "NSPhotoLibraryAddUsageDescription": "Halo saves your portrait to your photos when you ask it to.",
+        "NSCameraUsageDescription": "Affelion Halo uses your front camera for your outline and one photo, and your back camera and flash to read your pulse from your fingertip. Camera frames stay on your phone.",
+        "NSMicrophoneUsageDescription": "Affelion Halo listens for 5 seconds to measure the pitch and steadiness of your voice. Audio stays on your phone and is never recorded.",
+        "NSPhotoLibraryAddUsageDescription": "Affelion Halo saves your portrait to your photos when you ask it to.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -69,15 +69,15 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Halo uses your front camera for your outline and one photo, and your back camera and flash to read your pulse from your fingertip. Camera frames stay on your phone.",
-          "microphonePermission": "Halo listens for 5 seconds to measure the pitch and steadiness of your voice. Audio stays on your phone and is never recorded.",
+          "cameraPermission": "Affelion Halo uses your front camera for your outline and one photo, and your back camera and flash to read your pulse from your fingertip. Camera frames stay on your phone.",
+          "microphonePermission": "Affelion Halo listens for 5 seconds to measure the pitch and steadiness of your voice. Audio stays on your phone and is never recorded.",
           "recordAudioAndroid": true
         }
       ],
       [
         "expo-media-library",
         {
-          "savePhotosPermission": "Halo saves your portrait to your photos when you ask it to.",
+          "savePhotosPermission": "Affelion Halo saves your portrait to your photos when you ask it to.",
           "isAccessMediaLocationEnabled": false,
           "photosPermission": false,
           "granularPermissions": []

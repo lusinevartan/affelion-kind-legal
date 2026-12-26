@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { Button, Figure, Rule, Text } from '../../ui/components';
-import { colors, space } from '../../ui/theme';
+import { colors, space, TAP_TARGET } from '../../ui/theme';
 import { useAppActions, useAppState } from '../../features/store/AppStore';
 import { getCachedMask } from '../../features/scan/sessionCache';
 import { AuraView } from '../../render/fluid/AuraView';
@@ -91,7 +91,7 @@ export default function PortraitScreen() {
           <AuraView ref={auraRef} params={aura} mask={mask} stillUri={record.stillUri} style={StyleSheet.absoluteFill} />
           <View style={styles.scrimTop} pointerEvents="none" />
           <View style={[styles.top, { paddingTop: insets.top + space.md }]}>
-            <Pressable accessibilityRole="button" accessibilityLabel="Home" hitSlop={16} onPress={() => router.replace('/home')}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Home" hitSlop={16} style={TAP_TARGET} onPress={() => router.replace('/home')}>
               <Text variant="eyebrow" color={colors.stageFg}>
                 ← Home
               </Text>

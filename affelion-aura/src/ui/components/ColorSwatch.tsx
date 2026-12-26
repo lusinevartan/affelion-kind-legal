@@ -18,7 +18,8 @@ export function ColorSwatch({ id, onPress, selected }: { id: AuraColorId; onPres
       <View style={[styles.dot, { backgroundColor: c.hex }]} />
       <View style={{ flex: 1 }}>
         <Text variant="bodySmall">{c.name}</Text>
-        <Text variant="caption" color={colors.bone50}>
+        {/* bone70 keeps 4.5:1 or better on the selected row's gray. */}
+        <Text variant="caption" color={colors.bone70}>
           {c.meaning}
         </Text>
       </View>

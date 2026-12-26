@@ -6,7 +6,7 @@ import { Text } from './Text';
 
 export interface ButtonProps extends Omit<PressableProps, 'style'> {
   label: string;
-  /** primary: the one action on the screen. secondary: outlined. ghost: text with arrow. danger. */
+  /** primary: the one action on the screen. secondary: outlined. ghost: plain text. danger. */
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
   loading?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -14,13 +14,16 @@ export interface ButtonProps extends Omit<PressableProps, 'style'> {
   hint?: string;
   /** Render for a paper (light) ground. Default true; pass false on a dark camera stage. */
   onPaper?: boolean;
+  /** Ghost only: show a trailing arrow. Use it only when the button opens another screen or page. */
+  arrow?: boolean;
 }
 
 /**
  * Capsules. The primary is solid: charcoal on the gray canvas, white on the black stage. The
- * secondary is a one-pixel outline. Ghost is text with an arrow. No color, no shadow.
+ * secondary is a one-pixel outline. Ghost is plain text, with an arrow only when it goes
+ * somewhere. No color, no shadow.
  */
-export function Button({ label, variant = 'primary', loading, disabled, style, block, hint, onPress, onPaper = true, ...rest }: ButtonProps) {
+export function Button({ label, variant = 'primary', loading, disabled, style, block, hint, onPress, onPaper = true, arrow = false, ...rest }: ButtonProps) {
   const isDisabled = disabled || loading;
   const fg = variant === 'primary' ? (onPaper ? colors.ground : colors.stage) : variant === 'danger' ? colors.danger : onPaper ? colors.fg : colors.stageFg;
   const border = onPaper ? colors.fg : colors.stageFg;
@@ -55,7 +58,7 @@ export function Button({ label, variant = 'primary', loading, disabled, style, b
         <Text variant="label" color={fg}>
           {label}
         </Text>
-        {variant === 'ghost' ? (
+        {variant === 'ghost' && arrow ? (
           <Text variant="label" color={fg}>
             →
           </Text>

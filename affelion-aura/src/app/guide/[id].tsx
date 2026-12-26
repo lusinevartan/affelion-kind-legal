@@ -3,7 +3,7 @@ import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, TextInput, Vie
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Screen, Text } from '../../ui/components';
-import { colors, space } from '../../ui/theme';
+import { colors, space, TAP_TARGET } from '../../ui/theme';
 import { useAppState } from '../../features/store/AppStore';
 import { askGuide, GUIDE_NAME, type GuideMessage } from '../../services/ai/guide';
 import { SashaAvatar, SashaStage } from '../../features/guide/Sasha';
@@ -56,7 +56,7 @@ export default function GuideScreen() {
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.ground }} behavior="padding">
       <View style={[styles.header, { paddingTop: insets.top + space.md }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={12} onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={12} style={TAP_TARGET} onPress={() => router.back()}>
           <Text variant="eyebrow" color={colors.bone70}>
             ← Back
           </Text>
@@ -84,7 +84,8 @@ export default function GuideScreen() {
         ))}
         {busy ? (
           <View style={styles.assistant}>
-            <Text variant="bodySmall" color={colors.bone50}>
+            {/* bone70 keeps 4.5:1 or better on the bubble's gray. */}
+            <Text variant="bodySmall" color={colors.bone70}>
               Thinking…
             </Text>
           </View>

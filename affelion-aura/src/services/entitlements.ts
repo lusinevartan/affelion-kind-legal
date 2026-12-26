@@ -76,6 +76,8 @@ export interface Entitlement {
   source: 'dev' | 'store' | 'none';
   /** True while the store reports a free trial period; `expiresAt` is then the trial's end. */
   trial?: boolean;
+  /** True when the store knows of an earlier Pro period that has ended. Survives a reinstall. */
+  lapsed?: boolean;
 }
 
 export const NO_ENTITLEMENT: Entitlement = { isPro: false, plan: null, expiresAt: null, source: 'none' };

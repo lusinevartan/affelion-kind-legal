@@ -20,7 +20,7 @@ export const RC_PACKAGES: Record<PlanId, string> = { annual: '$rc_annual', month
 
 export function toEntitlement(info: CustomerInfo): Entitlement {
   const ent = info.entitlements.active[RC_ENTITLEMENT];
-  if (!ent) return NO_ENTITLEMENT;
+  if (!ent) return info.entitlements.all?.[RC_ENTITLEMENT] ? { ...NO_ENTITLEMENT, lapsed: true } : NO_ENTITLEMENT;
   const plan = PLANS.find((p) => ent.productIdentifier.startsWith(p.productId))?.id ?? null;
   const expiresAt = ent.expirationDate ? Date.parse(ent.expirationDate) : null;
   const e: Entitlement = { isPro: true, plan, expiresAt: expiresAt !== null && Number.isFinite(expiresAt) ? expiresAt : null, source: 'store' };

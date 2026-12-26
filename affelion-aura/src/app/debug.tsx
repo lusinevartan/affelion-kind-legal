@@ -1,9 +1,9 @@
 import * as React from 'react';
-import { Platform, Share, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, Share, StyleSheet, View } from 'react-native';
 import { Redirect, router } from 'expo-router';
 import Constants from 'expo-constants';
 import { Button, Rule, Screen, Text } from '../ui/components';
-import { colors, space } from '../ui/theme';
+import { colors, space, TAP_TARGET } from '../ui/theme';
 import { debugPanelEnabled } from '../features/debug/debugFlag';
 import { buildDebugReport, useDebugSnapshot } from '../features/debug/debugStore';
 
@@ -34,9 +34,11 @@ function DebugPanel() {
   return (
     <Screen scroll>
       <View style={styles.header}>
-        <Text variant="eyebrow" color={colors.bone70} onPress={() => router.back()} accessibilityRole="button">
-          ← Back
-        </Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" style={TAP_TARGET} onPress={() => router.back()}>
+          <Text variant="eyebrow" color={colors.bone70}>
+            ← Back
+          </Text>
+        </Pressable>
         <Text variant="eyebrow" color={colors.bone70}>
           TestFlight only
         </Text>

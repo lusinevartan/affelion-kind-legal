@@ -4,17 +4,23 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
 import { Button, Card, Rule, Screen, Text } from '../ui/components';
-import { colors, space } from '../ui/theme';
+import { colors, space, TAP_TARGET } from '../ui/theme';
 import { useAppState } from '../features/store/AppStore';
 import { AURA_COLORS } from '../core/color/palette';
 import { Sparkline } from '../features/history/Sparkline';
 
-/** History and trends, a Pro feature. Without Pro this screen hands over to the paywall. */
+/**
+ * History and trends. Pro sees everything. Someone whose Pro has ended can still look back at
+ * their own portraits; trends and practice sessions stay Pro. Anyone who never had Pro is handed
+ * to the paywall.
+ */
 export default function History() {
-  const { scans, entitlement, practices } = useAppState();
+  const { scans, entitlement, practices, everPro } = useAppState();
+  const allowed = entitlement.isPro || everPro;
   React.useEffect(() => {
-    if (!entitlement.isPro) router.replace('/paywall');
-  }, [entitlement.isPro]);
+    if (!allowed) router.replace('/paywall');
+  }, [allowed]);
+  if (!allowed) return <Screen>{null}</Screen>;
   const chronological = [...scans].reverse();
   const bpm = chronological.map((s) => s.heart.bpm);
   const rmssd = chronological.map((s) => s.heart.rmssd);
@@ -22,7 +28,7 @@ export default function History() {
   return (
     <Screen scroll>
       <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={12} onPress={() => router.back()}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" hitSlop={12} style={TAP_TARGET} onPress={() => router.back()}>
           <Text variant="eyebrow" color={colors.bone70}>
             ← Back
           </Text>
@@ -63,13 +69,13 @@ export default function History() {
         <Card style={{ marginTop: space.xl }}>
           <Text variant="heading">Trends are part of Pro</Text>
           <Text variant="bodySmall" color={colors.bone70} style={{ marginTop: space.sm }}>
-            See how your pulse and heartbeat variation change from scan to scan.
+            Your portraits stay here. Pro shows how your pulse and heartbeat variation change from scan to scan, and adds new scans.
           </Text>
           <Button label="See plans" variant="secondary" onPress={() => router.push('/paywall')} style={{ marginTop: space.lg }} />
         </Card>
       )}
 
-      {practices.length > 0 ? (
+      {entitlement.isPro && practices.length > 0 ? (
         <Card style={{ marginTop: space.xl }}>
           <Text variant="eyebrow" color={colors.bone60}>
             Practice sessions

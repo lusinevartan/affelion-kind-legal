@@ -41,7 +41,7 @@ day instead of once a year), so section B is spread over two or three days, abou
 |---|---|---|---|
 | 15 | Delete the app, reinstall from TestFlight, swipe the intro, tap **Find my color**, then **Stop** → **Stop**. On Home: **Settings → Restore Purchases** | "Restored" and "Pro is active." | [ ] |
 | 16 | Settings → **Manage or cancel** → **Cancel Free Trial** | The app still shows Pro until the trial ends | [ ] |
-| 17 | Next day, open the app | Home with your portraits. Main button says **See plans**, bottom line says **Pro is needed for new scans** | [ ] |
+| 17 | Next day, open the app, then tap **History** | Home with your portraits. **History** still lists them (no trends). Main button says **See plans**, bottom line says **Pro is needed for new scans** | [ ] |
 | 18 | Tap **See plans** → **Monthly** → **Continue** → confirm | Pro unlocks. Settings shows **Pro · Monthly** | [ ] |
 | 19 | Settings → **Manage or cancel** → **Cancel Subscription**. Next day, open the app | **See plans** again | [ ] |
 | 20 | **See plans** → **Prefer to pay once?** → **Lifetime** → **Continue** → confirm | Pro unlocks. Settings shows **Lifetime access. Nothing renews.** | [ ] |

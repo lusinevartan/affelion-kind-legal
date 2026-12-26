@@ -40,6 +40,8 @@ export interface AppState {
   lastFreeScanAt: number | null;
   /** True once the single free practice session has been used. */
   freePracticeUsed: boolean;
+  /** True if this person has ever had Pro. A lapsed subscriber can still look back at their portraits. */
+  everPro: boolean;
   scans: ScanRecord[];
   practices: PracticeRecord[];
   /** Breathing rate found by the resonance finder, breaths per minute, or null. */
@@ -81,6 +83,8 @@ const ActionsContext = React.createContext<AppActions | null>(null);
 const ONBOARDING_KEY = 'onboardingDone';
 const RESONANCE_KEY = 'resonanceRate';
 const FRAME_KEY = 'frameStyle';
+/** Set the first time Pro is seen on this phone. Kept through "Delete all data". */
+export const PRO_SEEN_KEY = 'pro.seen';
 
 export function AppStoreProvider({ children, provider }: { children: React.ReactNode; provider?: PurchaseProvider }) {
   const purchases = React.useMemo(() => provider ?? createPurchaseProvider(), [provider]);
@@ -91,6 +95,7 @@ export function AppStoreProvider({ children, provider }: { children: React.React
     freeScansUsed: 0,
     lastFreeScanAt: null,
     freePracticeUsed: false,
+    everPro: false,
     scans: [],
     practices: [],
     resonanceRate: null,
@@ -128,6 +133,12 @@ export function AppStoreProvider({ children, provider }: { children: React.React
     void syncTrialReminder({ isPro: ent.isPro, trial: ent.trial, expiresAt: ent.expiresAt });
   }, [state.ready, ent.isPro, ent.trial, ent.expiresAt]);
 
+  // Remember that this person has had Pro, so History stays open to them after it lapses.
+  React.useEffect(() => {
+    if (!state.ready || state.everPro || !(ent.isPro || ent.lapsed)) return;
+    void setSetting(PRO_SEEN_KEY, '1').catch(() => {});
+  }, [state.ready, state.everPro, ent.isPro, ent.lapsed]);
+
   // Coming back to the app re-checks Pro with the store, so a canceled subscription locks once it
   // ends and a purchase made elsewhere (another device, Family Sharing) unlocks without a restart.
   const pricesStatusRef = React.useRef<PricesStatus>('loading');
@@ -140,7 +151,7 @@ export function AppStoreProvider({ children, provider }: { children: React.React
       purchases
         .getEntitlement()
         .then((entitlement) =>
-          setState((st) => (st.entitlement.isPro === entitlement.isPro && st.entitlement.plan === entitlement.plan && st.entitlement.expiresAt === entitlement.expiresAt && st.entitlement.trial === entitlement.trial ? st : { ...st, entitlement })),
+          setState((st) => (st.entitlement.isPro === entitlement.isPro && st.entitlement.plan === entitlement.plan && st.entitlement.expiresAt === entitlement.expiresAt && st.entitlement.trial === entitlement.trial && st.entitlement.lapsed === entitlement.lapsed ? st : { ...st, entitlement })),
         )
         .catch(() => {});
       if (pricesStatusRef.current === 'unavailable') void loadPrices();
@@ -151,7 +162,7 @@ export function AppStoreProvider({ children, provider }: { children: React.React
   React.useEffect(() => {
     let canceled = false;
     (async () => {
-      const [onboarding, entitlement, used, scans, practices, resonance, frame, practiceUsed, lastFree] = await Promise.all([
+      const [onboarding, entitlement, used, scans, practices, resonance, frame, practiceUsed, lastFree, proSeen] = await Promise.all([
         getSetting(ONBOARDING_KEY),
         purchases.getEntitlement(),
         getFreeScansUsed(),
@@ -161,6 +172,7 @@ export function AppStoreProvider({ children, provider }: { children: React.React
         getSetting(FRAME_KEY),
         getSetting(FREE_PRACTICE_USED_KEY),
         getLastFreeScanAt(),
+        getSetting(PRO_SEEN_KEY),
       ]);
       // Outlines are restored before the first portrait draws, so a saved still and its aura
       // always line up.
@@ -179,6 +191,7 @@ export function AppStoreProvider({ children, provider }: { children: React.React
         freeScansUsed: used,
         lastFreeScanAt: lastFree,
         freePracticeUsed: practiceUsed === '1' || practices.length > 0,
+        everPro: proSeen === '1' || entitlement.isPro || !!entitlement.lapsed,
         scans,
         practices,
         resonanceRate: resonance ? Number(resonance) || null : null,
@@ -260,10 +273,10 @@ export function AppStoreProvider({ children, provider }: { children: React.React
         clearCachedMasks();
         // What the person has already used of the free tier, and what they have paid for, is
         // not their data to delete; everything else goes.
-        await clearSettings([FREE_SCANS_USED_KEY, FREE_SCAN_LAST_KEY, FREE_PRACTICE_USED_KEY, ENTITLEMENT_KEY]);
+        await clearSettings([FREE_SCANS_USED_KEY, FREE_SCAN_LAST_KEY, FREE_PRACTICE_USED_KEY, ENTITLEMENT_KEY, PRO_SEEN_KEY]);
         await setSetting(ONBOARDING_KEY, '1');
         const entitlement = await purchases.getEntitlement();
-        setState((s) => ({ ready: true, onboardingDone: true, entitlement, freeScansUsed: s.freeScansUsed, lastFreeScanAt: s.lastFreeScanAt, freePracticeUsed: s.freePracticeUsed, scans: [], practices: [], resonanceRate: null, frameStyle: 'classic', prices: s.prices, pricesStatus: s.pricesStatus }));
+        setState((s) => ({ ready: true, onboardingDone: true, entitlement, freeScansUsed: s.freeScansUsed, lastFreeScanAt: s.lastFreeScanAt, freePracticeUsed: s.freePracticeUsed, everPro: s.everPro, scans: [], practices: [], resonanceRate: null, frameStyle: 'classic', prices: s.prices, pricesStatus: s.pricesStatus }));
       },
     }),
     [purchases, loadPrices],
@@ -273,7 +286,8 @@ export function AppStoreProvider({ children, provider }: { children: React.React
   const derived = React.useMemo<AppState>(() => {
     // Portraits on the phone mean the first scan was made, even if it predates the marker.
     const oldest = state.scans.length ? state.scans[state.scans.length - 1]!.createdAt : null;
-    return { ...state, ...accessFor({ isPro: state.entitlement.isPro, lastFreeScanAt: state.lastFreeScanAt ?? oldest, freePracticeUsed: state.freePracticeUsed }, now) };
+    const everPro = state.everPro || state.entitlement.isPro || !!state.entitlement.lapsed;
+    return { ...state, everPro, ...accessFor({ isPro: state.entitlement.isPro, lastFreeScanAt: state.lastFreeScanAt ?? oldest, freePracticeUsed: state.freePracticeUsed }, now) };
   }, [state, now]);
 
   return (

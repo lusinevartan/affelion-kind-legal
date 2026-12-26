@@ -60,6 +60,12 @@ describe('store answer to Pro', () => {
     expect(toEntitlement(info({})).isPro).toBe(false);
     expect(toEntitlement(info({ other: { productIdentifier: 'x', expirationDate: null } })).isPro).toBe(false);
   });
+
+  it('a Pro period that has ended is remembered as lapsed, so History stays open', () => {
+    const ended = { entitlements: { active: {}, all: { halo_pro: { productIdentifier: 'com.affelion.aura.pro.monthly', expirationDate: '2026-01-01T00:00:00Z' } } } };
+    expect(toEntitlement(ended as never)).toMatchObject({ isPro: false, lapsed: true });
+    expect(toEntitlement({ entitlements: { active: {}, all: {} } } as never).lapsed).toBeUndefined();
+  });
 });
 
 describe('prices', () => {
